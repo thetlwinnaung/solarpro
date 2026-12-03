@@ -1,0 +1,2854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolarPro Studio — Solar Engineering & Client Advisory Suite (IEC 60364-7-712 & IEC 60617)</title>
+
+  <!-- Google Fonts: Inter (UI only; SVG uses safe system fonts to prevent canvas taint) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            navy: { 950: '#090F1D', 900: '#0F172A', 800: '#1E293B', 700: '#334155' }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js for 24-Hour Generation/Load & Fuel ROI Charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #sld-svg-container svg, #proposal-sld-container svg {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    input[type="range"] { accent-color: #10B981; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @media print {
+      body {
+        background-color: #FFFFFF !important;
+        color: #0F172A !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print { display: none !important; }
+      #tab-proposal { display: block !important; }
+      .tab-panel:not(#tab-proposal) { display: none !important; }
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #CBD5E1 !important;
+        break-inside: avoid;
+      }
+      input, textarea, select {
+        border: none !important;
+        background: transparent !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        box-shadow: none !important;
+      }
+      @page { size: A4; margin: 10mm; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 no-print pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- GLOBAL HEADER & TOP SUMMARY KPI BAR                                   -->
+  <!-- ===================================================================== -->
+  <header class="bg-gradient-to-b from-navy-900 to-navy-800 text-white border-b border-slate-700/80 sticky top-0 z-40 shadow-xl no-print">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+
+      <!-- Row 1: Brand + Global Project Controls -->
+      <div class="py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0">
+            <svg class="w-6 h-6 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white truncate">SolarPro Studio</h1>
+              <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full">IEC 60364-7-712 &bull; IEC 60617</span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-slate-400 truncate">Solar Engineering &amp; Client Advisory Suite</p>
+          </div>
+        </div>
+
+        <!-- Global Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Project Manager Button -->
+          <button onclick="openProjectModal()" class="flex items-center gap-2 bg-slate-900/90 hover:bg-slate-800 text-white text-xs font-bold px-3 py-2 rounded-xl border border-amber-500/40 shadow-sm transition-colors">
+            <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+            <span class="truncate max-w-[120px] sm:max-w-[160px]" id="hdr-project-name">Projects / Save</span>
+            <span id="hdr-autosave-dot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0" title="Auto-saved to browser"></span>
+          </button>
+
+          <!-- Phase Toggle -->
+          <div class="flex items-center bg-slate-900/80 rounded-xl p-1 border border-slate-700 w-full sm:w-auto">
+            <button id="btn-proj-res" onclick="setProjectType('residential')" class="flex-1 sm:flex-none px-3 py-1.5 text-[11px] sm:text-xs font-bold rounded-lg transition-all text-center">
+              Residential (1P 230V)
+            </button>
+            <button id="btn-proj-com" onclick="setProjectType('commercial')" class="flex-1 sm:flex-none px-3 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg transition-all text-center">
+              Commercial (3P 400V)
+            </button>
+          </div>
+
+          <!-- System Mode Selector -->
+          <select id="ctrl-system-mode" onchange="onSystemModeChange(this.value)" class="flex-1 sm:flex-none bg-slate-900/90 text-slate-100 text-xs font-semibold rounded-xl px-3 py-2 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="hybrid">Hybrid (Grid + Battery)</option>
+            <option value="hybrid_gen" selected>Hybrid + Standby Generator</option>
+            <option value="offgrid_gen">Off-Grid + Backup Gen</option>
+            <option value="ongrid">On-Grid (Grid-Tie)</option>
+          </select>
+
+          <!-- Currency Toggle + FX -->
+          <div class="flex items-center gap-1.5 bg-slate-900/80 rounded-xl p-1 border border-slate-700 shrink-0">
+            <button id="btn-curr-mmk" onclick="setCurrency('MMK')" class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg transition-all">MMK (Ks)</button>
+            <button id="btn-curr-usd" onclick="setCurrency('USD')" class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg transition-all">USD ($)</button>
+            <div class="hidden sm:flex items-center gap-1 pl-1.5 pr-2 border-l border-slate-700 text-[10px] text-slate-400">
+              <span>1$=</span>
+              <input type="number" id="ctrl-fx-rate" value="4500" min="500" step="50" onchange="updateFxRate(this.value)" class="w-14 bg-slate-800 text-amber-300 font-bold rounded px-1 py-0.5 text-center border border-slate-700 focus:outline-none">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: 4 Live KPI Cards -->
+      <div class="py-2.5 border-t border-slate-700/60 grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+        <div class="bg-slate-900/60 border border-slate-700/70 rounded-xl px-3 py-2 flex items-center justify-between gap-2 min-w-0">
+          <div class="min-w-0">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate">Inverter Size</p>
+            <p id="kpi-inverter" class="text-base sm:text-lg font-extrabold text-white truncate">5 kW</p>
+            <p id="kpi-inverter-sub" class="text-[10px] text-slate-400 truncate">1P 230V Hybrid+Gen</p>
+          </div>
+          <div class="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-300 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/60 border border-slate-700/70 rounded-xl px-3 py-2 flex items-center justify-between gap-2 min-w-0">
+          <div class="min-w-0">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate">PV Array</p>
+            <p id="kpi-pv" class="text-base sm:text-lg font-extrabold text-amber-400 truncate">4.96 kWp</p>
+            <p id="kpi-pv-sub" class="text-[10px] text-slate-400 truncate">8 pcs × 620W</p>
+          </div>
+          <div class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2"/></svg>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/60 border border-slate-700/70 rounded-xl px-3 py-2 flex items-center justify-between gap-2 min-w-0">
+          <div class="min-w-0">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate">Battery Bank</p>
+            <p id="kpi-battery" class="text-base sm:text-lg font-extrabold text-emerald-400 truncate">15.36 kWh</p>
+            <p id="kpi-battery-sub" class="text-[10px] text-slate-400 truncate">1 Unit (51.2V)</p>
+          </div>
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2M11 10l-2 2h4l-2 2"/></svg>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/60 border border-slate-700/70 rounded-xl px-3 py-2 flex items-center justify-between gap-2 min-w-0">
+          <div class="min-w-0">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate">Daily Energy</p>
+            <p id="kpi-energy" class="text-base sm:text-lg font-extrabold text-sky-400 truncate">14.5 kWh</p>
+            <p id="kpi-savings-badge" class="text-[10px] font-bold text-emerald-300 truncate">Save: 0 /yr</p>
+          </div>
+          <div class="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 3: 6 Navigation Tabs -->
+      <nav class="flex overflow-x-auto no-scrollbar gap-1 pt-1 -mb-px" aria-label="Tabs">
+        <button onclick="switchTab('load')" id="nav-load" class="tab-btn whitespace-nowrap px-3 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors shrink-0">
+          1. Load Estimator
+        </button>
+        <button onclick="switchTab('sizing')" id="nav-sizing" class="tab-btn whitespace-nowrap px-3 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors shrink-0">
+          2. System &amp; Battery Sizing
+        </button>
+        <button onclick="switchTab('cables')" id="nav-cables" class="tab-btn whitespace-nowrap px-3 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors shrink-0">
+          3. Cable &amp; Protection (IEC)
+        </button>
+        <button onclick="switchTab('sld')" id="nav-sld" class="tab-btn whitespace-nowrap px-3 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors shrink-0 flex items-center gap-1.5">
+          4. Auto SLD (IEC 60617)
+          <span class="px-1.5 py-0.5 text-[9px] font-extrabold uppercase bg-amber-500 text-slate-950 rounded">CAD</span>
+        </button>
+        <button onclick="switchTab('fuel')" id="nav-fuel" class="tab-btn whitespace-nowrap px-3 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors shrink-0">
+          5. Gen Fuel &amp; Hybrid ROI
+        </button>
+        <button onclick="switchTab('proposal')" id="nav-proposal" class="tab-btn whitespace-nowrap px-3 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors shrink-0">
+          6. Client Proposal &amp; BOQ
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: LOAD ESTIMATOR                                                 -->
+    <!-- ===================================================================== -->
+    <section id="tab-load" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold text-slate-400 uppercase">Connected Load</p>
+          <p id="sum-connected-w" class="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">0 W</p>
+        </div>
+        <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold text-slate-400 uppercase">Running Demand</p>
+          <p id="sum-running-w" class="text-base sm:text-lg font-extrabold text-indigo-700 mt-0.5">0 W</p>
+        </div>
+        <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold text-slate-400 uppercase">Motor Surge</p>
+          <p id="sum-surge-w" class="text-base sm:text-lg font-extrabold text-amber-600 mt-0.5">0 W</p>
+        </div>
+        <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold text-slate-400 uppercase">Day Energy</p>
+          <p id="sum-day-kwh" class="text-base sm:text-lg font-extrabold text-amber-500 mt-0.5">0.00 kWh</p>
+        </div>
+        <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold text-slate-400 uppercase">Night Energy</p>
+          <p id="sum-all-night-kwh" class="text-base sm:text-lg font-extrabold text-slate-700 mt-0.5">0.00 kWh</p>
+        </div>
+        <div class="bg-emerald-950 text-white rounded-xl p-3 border border-emerald-800 shadow-sm">
+          <p class="text-[10px] font-bold text-emerald-300 uppercase">Essential Night</p>
+          <p id="sum-ess-night" class="text-base sm:text-lg font-extrabold text-white mt-0.5">0.00 kW</p>
+          <p id="sum-ess-night-kwh" class="text-[10px] text-emerald-300 font-medium">0.00 kWh</p>
+        </div>
+      </div>
+
+      <!-- Presets & Surge Mode -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">Quick-Add Presets (<span id="preset-context-label">Residential</span>)</h2>
+            <p class="text-xs text-slate-500">Tap to add appliances. Check <strong>Essential Night</strong> to sync with Tab 2 Battery Sizing.</p>
+          </div>
+          <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 self-start md:self-auto">
+            <button id="btn-surge-staggered" onclick="setSurgeMode('staggered')" class="px-3 py-1.5 text-[11px] font-semibold rounded-lg transition-all">Staggered Diversity</button>
+            <button id="btn-surge-simultaneous" onclick="setSurgeMode('simultaneous')" class="px-3 py-1.5 text-[11px] font-semibold rounded-lg transition-all">Simultaneous Surge</button>
+          </div>
+        </div>
+        <div id="preset-buttons" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Appliance Schedule -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Appliance Load Schedule</h2>
+            <p class="text-[11px] text-slate-500">Includes Power Factor (PF), Motor Surge Multiplier, and 2-Way Synced Essential Night selection.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="addCustomLoad()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm">+ Add Load</button>
+            <button onclick="clearAllLoads()" class="px-3 py-2 bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 text-xs font-semibold rounded-xl border border-slate-200">Clear</button>
+          </div>
+        </div>
+
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-2.5 text-center w-20">Essential</th>
+                <th class="py-3 px-2.5">Appliance Name</th>
+                <th class="py-3 px-2 w-14 text-center">Qty</th>
+                <th class="py-3 px-2 w-20">Watts (W)</th>
+                <th class="py-3 px-2 w-16 text-center">PF</th>
+                <th class="py-3 px-2 w-16 text-center">Surge×</th>
+                <th class="py-3 px-2 w-16 text-center">Day (h)</th>
+                <th class="py-3 px-2 w-16 text-center">Night (h)</th>
+                <th class="py-3 px-2.5 text-right w-20">kWh/d</th>
+                <th class="py-3 px-2 text-center w-10">Del</th>
+              </tr>
+            </thead>
+            <tbody id="load-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="load-mobile-cards" class="md:hidden divide-y divide-slate-200"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: SYSTEM & BATTERY SIZING                                        -->
+    <!-- ===================================================================== -->
+    <section id="tab-sizing" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- LEFT: BATTERY BANK DESIGN -->
+        <div class="lg:col-span-6 space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Battery Bank Design</h2>
+                <p class="text-[11px] text-slate-500">Essential Night Load &amp; Backup Time Sizing</p>
+              </div>
+              <span id="batt-mode-badge" class="px-2.5 py-1 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800">LiFePO4</span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Backup Calculation Mode</label>
+              <select id="inp-backup-mode" onchange="updateState('backupMode', this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-semibold text-slate-900">
+                <option value="ess_uniform">1. Essential Night Loads (Uniform Backup Time)</option>
+                <option value="ess_individual">2. Essential Night Loads (Individual Night Hours)</option>
+                <option value="manual">3. Manual Backup Hours Override</option>
+              </select>
+            </div>
+
+            <!-- 2-Way Synced Essential Night Checklist -->
+            <div id="essential-checklist-panel" class="bg-emerald-50/60 border border-emerald-200 rounded-xl p-3.5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-xs font-bold text-emerald-950">Essential Night Loads (2-Way Synced)</h3>
+                  <p class="text-[10px] text-emerald-700">Toggle must-run backup appliances</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="selectAllEssential(true)" class="px-2 py-1 text-[10px] font-bold bg-white text-emerald-700 border border-emerald-300 rounded-lg">All</button>
+                  <button onclick="selectAllEssential(false)" class="px-2 py-1 text-[10px] font-bold bg-white text-slate-600 border border-slate-300 rounded-lg">None</button>
+                </div>
+              </div>
+              <div id="essential-checklist-items" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-1"></div>
+              <div id="uniform-hours-wrap" class="flex items-center justify-between gap-3 bg-white rounded-xl px-3 py-2 border border-emerald-200">
+                <label class="text-xs font-semibold text-slate-700">Uniform Backup Time:</label>
+                <div class="flex items-center gap-2">
+                  <input type="number" id="inp-uniform-hrs" min="1" max="24" step="0.5" value="8" oninput="updateState('uniformBackupHrs', parseFloat(this.value) || 0)" class="w-20 text-center bg-emerald-50 border border-emerald-300 rounded-lg px-2 py-1 text-sm font-extrabold text-emerald-900">
+                  <span class="text-xs font-bold text-slate-500">hrs</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Manual Backup Override -->
+            <div id="manual-backup-inputs" class="hidden grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Backup Load (kW)</label>
+                <input type="number" id="inp-manual-kw" step="0.1" min="0.1" value="1.5" oninput="updateState('manualBackupKw', parseFloat(this.value) || 0)" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Desired Hours (hrs)</label>
+                <input type="number" id="inp-manual-hrs" step="0.5" min="1" value="8" oninput="updateState('manualBackupHrs', parseFloat(this.value) || 0)" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">System DC Voltage</label>
+                <select id="inp-batt-v" onchange="updateState('batteryVoltage', parseFloat(this.value))" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold">
+                  <option value="25.6">25.6V (24V LiFePO4)</option>
+                  <option value="48">48V Standard</option>
+                  <option value="51.2" selected>51.2V LiFePO4 (LV Std)</option>
+                  <option value="204.8">204.8V High Voltage (HV)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Battery Module Preset</label>
+                <select id="inp-batt-preset" onchange="onBatteryPresetChange(this.value)" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold">
+                  <option value="5.12">51.2V 100Ah (5.12 kWh)</option>
+                  <option value="10.24">51.2V 200Ah (10.24 kWh)</option>
+                  <option value="15.36" selected>51.2V 300Ah (15.36 kWh)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+              <div>
+                <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                  <span>Depth of Discharge (DoD)</span>
+                  <span id="val-dod" class="text-emerald-600">80%</span>
+                </div>
+                <input type="range" id="inp-dod" min="70" max="95" step="5" value="80" oninput="updateState('dod', parseInt(this.value))" class="w-full">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Inverter Efficiency (%)</label>
+                <input type="number" id="inp-inv-eff" min="85" max="99" step="1" value="95" oninput="updateState('invEff', parseFloat(this.value) || 95)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-bold">
+              </div>
+            </div>
+
+            <!-- Live Battery Sizing Breakdown -->
+            <div class="bg-slate-900 text-slate-100 rounded-xl p-4 space-y-2 border border-slate-800">
+              <div class="flex items-center justify-between border-b border-slate-700/80 pb-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Live Battery Sizing Breakdown</span>
+                <span id="brk-units-pill" class="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">1 Unit</span>
+              </div>
+              <div class="space-y-1.5 text-xs">
+                <div class="flex justify-between gap-2"><span class="text-slate-400">Backup Load &amp; Time:</span><span id="brk-load-time" class="font-bold text-white">0.00 kW × 8.0 hrs</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-400">Net Backup Energy:</span><span id="brk-net-kwh" class="font-bold text-sky-300">0.00 kWh</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-400">Gross Capacity <span id="brk-formula-hint" class="text-[10px] text-slate-500">(÷0.80÷0.95)</span>:</span><span id="brk-gross-kwh" class="font-bold text-amber-300">0.00 kWh</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-400">Exact vs Rounded Units:</span><span id="brk-units-exact" class="font-bold text-slate-200">0.00 → 1 Unit</span></div>
+                <div class="flex justify-between gap-2 pt-1.5 border-t border-slate-700/80"><span class="text-slate-300 font-semibold">Installed Battery Bank:</span><span id="brk-installed-kwh" class="font-extrabold text-emerald-400 text-sm">15.36 kWh</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-300 font-semibold">Actual Achievable Backup:</span><span id="brk-actual-hrs" class="font-extrabold text-emerald-300">0.0 hrs</span></div>
+              </div>
+              <div id="smart-batt-tip" class="hidden mt-2 bg-amber-500/15 border border-amber-500/40 rounded-lg p-2.5 text-[11px] text-amber-200 leading-relaxed"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: PV MODULE, INVERTER & 24H CHART.JS -->
+        <div class="lg:col-span-6 space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 class="text-sm sm:text-base font-extrabold text-slate-900">PV Module &amp; Inverter Sizing</h2>
+                <p class="text-[11px] text-slate-500">Dual-Objective: Day Load + Battery Recharge</p>
+              </div>
+              <span id="badge-mppt-status" class="px-2.5 py-1 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-700">MPPT PASS</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">PV Panel Preset</label>
+                <select id="inp-pv-preset" onchange="onPvPresetChange(this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold">
+                  <option value="550">550W Mono PERC (2278×1134mm)</option>
+                  <option value="585">585W N-Type TOPCon (2278×1134mm)</option>
+                  <option value="610">610W N-Type Bifacial (2382×1134mm)</option>
+                  <option value="620" selected>620W N-Type Bifacial (2382×1134mm)</option>
+                  <option value="660">660W High-Power (2384×1303mm)</option>
+                </select>
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
+                  <span>PSH</span><span id="val-psh" class="text-amber-600">5.0 hrs</span>
+                </div>
+                <input type="range" id="inp-psh" min="3.5" max="6.5" step="0.1" value="5.0" oninput="updateState('psh', parseFloat(this.value))" class="w-full">
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
+                  <span>Weather Margin</span><span id="val-margin" class="text-indigo-600">10%</span>
+                </div>
+                <input type="range" id="inp-margin" min="0" max="25" step="5" value="10" oninput="updateState('weatherMargin', parseInt(this.value))" class="w-full">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2">
+              <div><label class="block text-[10px] font-bold text-slate-500 mb-1">Voc (V)</label><input type="number" id="inp-pv-voc" step="0.1" value="49.5" oninput="updateState('pvVoc', parseFloat(this.value) || 49.5)" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold"></div>
+              <div><label class="block text-[10px] font-bold text-slate-500 mb-1">Vmp (V)</label><input type="number" id="inp-pv-vmp" step="0.1" value="41.5" oninput="updateState('pvVmp', parseFloat(this.value) || 41.5)" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold"></div>
+              <div><label class="block text-[10px] font-bold text-slate-500 mb-1">Isc (A)</label><input type="number" id="inp-pv-isc" step="0.1" value="15.8" oninput="updateState('pvIsc', parseFloat(this.value) || 15.8)" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold"></div>
+              <div><label class="block text-[10px] font-bold text-slate-500 mb-1">Imp (A)</label><input type="number" id="inp-pv-imp" step="0.1" value="14.9" oninput="updateState('pvImp', parseFloat(this.value) || 14.9)" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold"></div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="bg-indigo-50 rounded-xl p-2.5 border border-indigo-100">
+                <p class="text-[10px] font-bold text-indigo-600 uppercase">Inverter</p>
+                <p id="out-inv-rec" class="text-base font-extrabold text-indigo-950 mt-0.5">5 kW</p>
+                <p id="out-inv-surge" class="text-[10px] text-indigo-700">Surge PASS</p>
+              </div>
+              <div class="bg-amber-50 rounded-xl p-2.5 border border-amber-200">
+                <p class="text-[10px] font-bold text-amber-800 uppercase">PV Array</p>
+                <p id="out-pv-kwp" class="text-base font-extrabold text-amber-950 mt-0.5">4.96 kWp</p>
+                <p id="out-pv-strings" class="text-[10px] font-bold text-amber-700">1P × 8S</p>
+              </div>
+              <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+                <p class="text-[10px] font-bold text-slate-500 uppercase">Cold Voc (10°C)</p>
+                <p id="out-pv-voc" class="text-sm font-extrabold text-emerald-700 mt-0.5">435.6 V</p>
+                <p id="out-pv-maxv" class="text-[10px] text-slate-500">Max 500V</p>
+              </div>
+              <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+                <p class="text-[10px] font-bold text-slate-500 uppercase">String Vmp</p>
+                <p id="out-pv-vmp" class="text-sm font-extrabold text-slate-900 mt-0.5">332.0 V</p>
+                <p id="out-pv-req-kwh" class="text-[10px] text-slate-500">Req: 0 kWh/d</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 24-Hour Generation vs Load Chart (Chart.js) -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-3">24-Hour Solar Generation vs Load &amp; Battery SoC</h3>
+            <div class="relative h-56 w-full">
+              <canvas id="chart-24h"></canvas>
+            </div>
+          </div>
+
+          <!-- NEW: ROOF AREA, DIMENSIONS (FT) & WEIGHT QUICK CHECK -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Roof Area, Dimensions (ft) &amp; Weight Quick Check</h3>
+                <p class="text-[11px] text-slate-500">Auto-calculated from PV Array count &amp; physical panel datasheet</p>
+              </div>
+              <span id="roof-safety-badge" class="px-2.5 py-1 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-700">&lt; 20 kg/m² — Safe Roof Load</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Panel Orientation</label>
+                <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                  <button id="btn-ori-portrait" onclick="setRoofOrientation('portrait')" class="flex-1 py-1 text-[11px] font-bold rounded-lg transition-all">Portrait</button>
+                  <button id="btn-ori-landscape" onclick="setRoofOrientation('landscape')" class="flex-1 py-1 text-[11px] font-semibold rounded-lg transition-all">Landscape</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Array Rows (0 = Auto)</label>
+                <input type="number" id="inp-roof-rows" min="0" max="20" step="1" value="0" oninput="updateState('roofRows', parseInt(this.value) || 0)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold">
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
+                  <span>Walkway Clearance</span><span id="val-roof-margin" class="text-amber-600">15%</span>
+                </div>
+                <input type="range" id="inp-roof-margin" min="0" max="35" step="5" value="15" oninput="updateState('roofMargin', parseInt(this.value))" class="w-full">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+                <p class="text-[10px] font-bold text-slate-500 uppercase">Single Panel</p>
+                <p id="roof-single-mm" class="text-xs font-extrabold text-slate-900 mt-0.5">2382×1134 mm</p>
+                <p id="roof-single-ft" class="text-[10px] text-slate-500">7.81×3.72 ft | 32.5kg</p>
+              </div>
+              <div class="bg-amber-50 rounded-xl p-2.5 border border-amber-200">
+                <p class="text-[10px] font-bold text-amber-800 uppercase">Array Footprint (ft)</p>
+                <p id="roof-footprint-ft" class="text-xs sm:text-sm font-extrabold text-amber-950 mt-0.5">0.0 ft × 0.0 ft</p>
+                <p id="roof-layout-desc" class="text-[10px] font-semibold text-amber-700">2 Rows × 4 Panels</p>
+              </div>
+              <div class="bg-indigo-50 rounded-xl p-2.5 border border-indigo-100">
+                <p class="text-[10px] font-bold text-indigo-700 uppercase">Gross Roof Area</p>
+                <p id="roof-gross-sqft" class="text-xs sm:text-sm font-extrabold text-indigo-950 mt-0.5">0 sq-ft</p>
+                <p id="roof-gross-sqm" class="text-[10px] text-indigo-700">0.0 m² (Net: 0.0 m²)</p>
+              </div>
+              <div class="bg-emerald-50 rounded-xl p-2.5 border border-emerald-200">
+                <p class="text-[10px] font-bold text-emerald-800 uppercase">Total Roof Load</p>
+                <p id="roof-total-kg" class="text-xs sm:text-sm font-extrabold text-emerald-950 mt-0.5">0 kg</p>
+                <p id="roof-dist-load" class="text-[10px] font-semibold text-emerald-700">0.0 kg/m² (0.0 psf)</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: AC/DC CABLE & PROTECTION SIZING (IEC 60364-7-712)              -->
+    <!-- ===================================================================== -->
+    <section id="tab-cables" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Cable Run Lengths &amp; Ambient Derating (IEC 60364-7-712)</h2>
+          <p class="text-[11px] text-slate-500">Voltage drop target: &le;2% DC, &le;3% AC with temperature derating factor.</p>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">PV DC Run (m, 1-way)</label>
+            <input type="number" id="inp-len-pv" min="1" value="20" oninput="updateState('lenPv', parseFloat(this.value) || 0)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Battery DC Run (m)</label>
+            <input type="number" id="inp-len-batt" min="1" value="2" oninput="updateState('lenBatt', parseFloat(this.value) || 0)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">AC Cable Run (m)</label>
+            <input type="number" id="inp-len-ac" min="1" value="15" oninput="updateState('lenAc', parseFloat(this.value) || 0)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Temp Derating (C_t)</label>
+            <select id="inp-temp-derate" onchange="updateState('tempDerate', parseFloat(this.value))" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold">
+              <option value="1.0">30°C (1.00)</option>
+              <option value="0.91" selected>40°C Tropical (0.91)</option>
+              <option value="0.82">50°C Attic/Roof (0.82)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-slate-200">
+          <h3 class="text-sm font-extrabold text-slate-900">1. AC &amp; DC Cable Sizing Schedule</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4">Circuit</th>
+                <th class="py-3 px-4">Design Current</th>
+                <th class="py-3 px-4">Recommended Cable</th>
+                <th class="py-3 px-4">Voltage Drop</th>
+                <th class="py-3 px-4 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody id="cable-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-slate-200">
+          <h3 class="text-sm font-extrabold text-slate-900">2. Protection Devices, SPD &amp; Switchgear Schedule</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4">Device</th>
+                <th class="py-3 px-4">Specification / Rating</th>
+                <th class="py-3 px-4">Protection Function</th>
+              </tr>
+            </thead>
+            <tbody id="protection-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: AUTO SINGLE-LINE DIAGRAM (SLD) — IEC 60617                     -->
+    <!-- ===================================================================== -->
+    <section id="tab-sld" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+              <button id="btn-style-iec" onclick="setSldStyle('iec')" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm">IEC 60617 CAD</button>
+              <button id="btn-style-block" onclick="setSldStyle('block')" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-500">Block View</button>
+            </div>
+            <select id="ctrl-sld-theme" onchange="setSldTheme(this.value)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700">
+              <option value="white">White CAD Sheet</option>
+              <option value="blueprint">Technical Blueprint</option>
+              <option value="dark">Dark CAD Mode</option>
+            </select>
+            <div class="flex items-center gap-1 bg-slate-100 rounded-xl p-1 border border-slate-200">
+              <button onclick="zoomSld(-0.1)" class="px-2 py-1 text-xs font-bold hover:bg-white rounded-lg">&minus;</button>
+              <button onclick="resetSldZoom()" id="sld-zoom-label" class="px-2 py-1 text-xs font-bold">100%</button>
+              <button onclick="zoomSld(0.1)" class="px-2 py-1 text-xs font-bold hover:bg-white rounded-lg">+</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="exportSldPng()" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold rounded-xl shadow-sm">Download PNG (HD)</button>
+            <button onclick="exportSldPdf()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold rounded-xl shadow-sm">Download PDF (A4)</button>
+            <button onclick="printSldA4()" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-xl shadow-sm">Print SLD (A4)</button>
+            <button onclick="exportSldSvg()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold rounded-xl shadow-sm">Download SVG</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100">
+          <label class="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl cursor-pointer text-xs font-bold text-amber-900">
+            <input type="checkbox" id="chk-grid-solar-ats" checked onchange="toggleGridSolarAts(this.checked)" class="w-4 h-4 accent-amber-600 rounded">
+            <span>Include Grid / Solar ATS (Changeover)</span>
+          </label>
+          <label class="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl cursor-pointer text-xs font-semibold text-slate-700">
+            <input type="checkbox" id="chk-sld-legend" checked onchange="toggleSldLegend(this.checked)" class="w-4 h-4 accent-emerald-600 rounded">
+            <span>Include IEC 60617 Symbol Legend &amp; Title Block</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 overflow-auto">
+        <div id="sld-zoom-wrapper" class="origin-top-left transition-transform duration-150">
+          <div id="sld-svg-container" class="w-full min-w-[900px]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 5: GENERATOR FUEL SAVINGS & HYBRID ROI                            -->
+    <!-- ===================================================================== -->
+    <section id="tab-fuel" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Generator Fuel Savings &amp; Hybrid Mode ROI</h2>
+            <p class="text-[11px] text-slate-500">Calculate diesel/petrol fuel reduction, generator maintenance savings &amp; payback period.</p>
+          </div>
+          <label class="flex items-center gap-2 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl cursor-pointer text-xs font-bold text-emerald-900">
+            <input type="checkbox" id="chk-enable-gen" checked onchange="toggleGenAnalysis(this.checked)" class="w-4 h-4 accent-emerald-600 rounded">
+            <span>Enable Standby Generator Savings</span>
+          </label>
+        </div>
+
+        <div id="gen-inputs-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 text-xs">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Fuel Type</label>
+            <select id="inp-fuel-type" onchange="onFuelTypeChange(this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold">
+              <option value="diesel" selected>Diesel</option>
+              <option value="petrol">Petrol / Gasoline</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Generator Rating (kVA)</label>
+            <input type="number" id="inp-gen-kva" min="1" step="1" value="10" oninput="updateState('genKva', parseFloat(this.value) || 0)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Daily Outage / Gen Run (hrs)</label>
+            <input type="number" id="inp-gen-hrs" min="0" max="24" step="0.5" value="6" oninput="updateState('genHrsDay', parseFloat(this.value) || 0)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold">
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[11px] font-bold text-slate-600">Fuel Burn (L/hr)</label>
+              <label class="flex items-center gap-1 text-[10px] font-bold text-emerald-700 cursor-pointer">
+                <input type="checkbox" id="chk-auto-fuel" checked onchange="updateState('autoFuelCurve', this.checked)" class="accent-emerald-600"> Auto
+              </label>
+            </div>
+            <input type="number" id="inp-fuel-lhr" min="0.1" step="0.1" value="1.4" oninput="onManualFuelBurn(this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Fuel Price / Liter (<span class="curr-label">Ks</span>)</label>
+            <input type="number" id="inp-fuel-price" min="0" step="50" value="3200" oninput="updateState('fuelPrice', parseFloat(this.value) || 0)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Gen Maint / Month (<span class="curr-label">Ks</span>)</label>
+            <input type="number" id="inp-gen-maint" min="0" step="5000" value="120000" oninput="updateState('genMaintMo', parseFloat(this.value) || 0)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Grid Tariff / kWh (<span class="curr-label">Ks</span>)</label>
+            <input type="number" id="inp-grid-tariff" min="0" step="5" value="125" oninput="updateState('gridTariff', parseFloat(this.value) || 0)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold">
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">
+          <p class="text-[10px] font-bold uppercase text-amber-800">Annual Fuel Saved</p>
+          <p id="sav-fuel-yr" class="text-lg font-extrabold text-amber-950 mt-1">0 / yr</p>
+          <p id="sav-fuel-liters" class="text-[11px] text-amber-700 mt-0.5">0 L/mo • 0 L/yr</p>
+        </div>
+        <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4">
+          <p class="text-[10px] font-bold uppercase text-indigo-800">Grid + Maint Saved</p>
+          <p id="sav-grid-maint" class="text-lg font-extrabold text-indigo-950 mt-1">0 / yr</p>
+          <p id="sav-grid-maint-sub" class="text-[11px] text-indigo-700 mt-0.5">Grid: 0 | Maint: 0</p>
+        </div>
+        <div class="bg-emerald-950 text-white border border-emerald-800 rounded-2xl p-4">
+          <p class="text-[10px] font-bold uppercase text-emerald-300">Total Annual Savings</p>
+          <p id="sav-total-yr" class="text-lg font-extrabold text-white mt-1">0 / yr</p>
+          <p id="sav-co2-yr" class="text-[11px] text-emerald-300 mt-0.5">CO₂: 0 kg/yr</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4">
+          <p class="text-[10px] font-bold uppercase text-slate-500">Hybrid + Gen Payback</p>
+          <p id="roi-payback-hybrid" class="text-lg font-extrabold text-emerald-600 mt-1">—</p>
+          <p id="roi-payback-grid" class="text-[11px] text-slate-500 mt-0.5">Grid-Only: —</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-3">Annual Savings Breakdown</h3>
+        <div class="relative h-64 w-full">
+          <canvas id="chart-fuel-roi"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 6: COMPLETE QUOTATION, AUTO-BOQ & COMPANY BRANDING                -->
+    <!-- ===================================================================== -->
+    <section id="tab-proposal" class="tab-panel hidden space-y-5">
+      <!-- Top Action Bar (No Print) -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-navy-900 text-white p-4 rounded-2xl no-print">
+        <div>
+          <h2 class="text-sm font-bold">Complete Client Quotation, BOQ &amp; Company Branding</h2>
+          <p class="text-xs text-slate-300">Branding &amp; Logo persist across all projects. Ready for A4 PDF export.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="flex items-center gap-2 bg-slate-800 border border-slate-700 px-3 py-2 rounded-xl cursor-pointer text-xs font-semibold">
+            <input type="checkbox" id="chk-include-sld-pdf" checked onchange="toggleIncludeSldInPdf(this.checked)" class="accent-amber-500 rounded">
+            <span>Include SLD in PDF</span>
+          </label>
+          <button onclick="openProjectModal()" class="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl border border-slate-600 transition-colors">
+            Save / Projects
+          </button>
+          <button onclick="window.print()" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold rounded-xl shadow-lg transition-colors">
+            Print / Save Complete PDF Quotation
+          </button>
+        </div>
+      </div>
+
+      <!-- Company Branding Editor (No Print) -->
+      <details class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 no-print" open>
+        <summary class="cursor-pointer text-xs sm:text-sm font-extrabold text-slate-900 flex items-center justify-between">
+          <span>Company Branding &amp; Logo Settings (Auto-Saved for All Projects)</span>
+          <span class="text-[10px] font-bold text-emerald-600 uppercase">Persisted in Browser</span>
+        </summary>
+        <div class="mt-4 pt-4 border-t border-slate-100 grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+          <!-- Logo Upload -->
+          <div class="md:col-span-3 flex flex-col items-center gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div id="branding-logo-preview-wrap" class="w-20 h-20 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden">
+              <img id="branding-logo-preview" src="" alt="Logo" class="hidden w-full h-full object-contain p-1">
+              <span id="branding-logo-placeholder" class="text-xs font-extrabold text-slate-400">NO LOGO</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <label class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold rounded-lg cursor-pointer">
+                Upload Logo
+                <input type="file" id="inp-logo-upload" accept="image/*" onchange="handleLogoUpload(event)" class="hidden">
+              </label>
+              <button onclick="clearCompanyLogo()" class="px-2 py-1.5 bg-white hover:bg-red-50 text-slate-600 hover:text-red-600 text-[11px] font-semibold rounded-lg border border-slate-200">Clear</button>
+            </div>
+          </div>
+          <!-- Branding Fields -->
+          <div class="md:col-span-9 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+            <div><label class="block text-[10px] font-bold text-slate-500 mb-1">Company Name</label><input type="text" id="brand-company" oninput="updateBranding('company', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-bold"></div>
+            <div><label class="block text-[10px] font-bold text-slate-500 mb-1">Tagline / Specialty</label><input type="text" id="brand-tagline" oninput="updateBranding('tagline', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-semibold"></div>
+            <div><label class="block text-[10px] font-bold text-slate-500 mb-1">Phone Number</label><input type="text" id="brand-phone" oninput="updateBranding('phone', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-semibold"></div>
+            <div><label class="block text-[10px] font-bold text-slate-500 mb-1">Email / Website</label><input type="text" id="brand-email" oninput="updateBranding('email', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-semibold"></div>
+            <div class="sm:col-span-2"><label class="block text-[10px] font-bold text-slate-500 mb-1">Company Address</label><input type="text" id="brand-address" oninput="updateBranding('address', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-semibold"></div>
+            <div><label class="block text-[10px] font-bold text-slate-500 mb-1">Prepared By (Name &amp; Title)</label><input type="text" id="brand-prepared" oninput="updateBranding('preparedBy', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-semibold"></div>
+            <div><label class="block text-[10px] font-bold text-slate-500 mb-1">Approved By (Name &amp; Title)</label><input type="text" id="brand-approved" oninput="updateBranding('approvedBy', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-semibold"></div>
+          </div>
+        </div>
+      </details>
+
+      <!-- PRINTABLE COMPLETE QUOTATION SHEET -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 print-card space-y-5">
+        <!-- 1. Letterhead & Project Info -->
+        <div class="flex flex-col md:flex-row justify-between gap-4 border-b-2 border-slate-900 pb-4">
+          <div class="flex items-start gap-3 flex-1">
+            <div id="print-logo-box" class="w-14 h-14 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 font-black text-base shrink-0 overflow-hidden">
+              <img id="print-logo-img" src="" alt="Company Logo" class="hidden w-full h-full object-contain bg-white">
+              <span id="print-logo-fallback">SP</span>
+            </div>
+            <div class="space-y-0.5 min-w-0">
+              <h2 id="print-company-name" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">SolarPro Engineering Services</h2>
+              <p id="print-company-tagline" class="text-xs font-semibold text-amber-600">Solar PV Engineering, Procurement &amp; Construction</p>
+              <p id="print-company-contact" class="text-[11px] text-slate-600">+95 9 790 123 456 &bull; info@solarpro.mm</p>
+              <p id="print-company-address" class="text-[11px] text-slate-500">Mandalay, Myanmar</p>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 md:w-80 space-y-1.5 text-xs">
+            <div class="flex justify-between items-center gap-2">
+              <span class="text-slate-500 font-semibold shrink-0">Quotation Ref:</span>
+              <input type="text" id="prop-ref" value="QT-2026-001" oninput="updateProjectMeta('refNo', this.value)" class="text-right font-extrabold text-slate-900 bg-transparent border-b border-dashed border-slate-300 focus:outline-none w-40">
+            </div>
+            <div class="flex justify-between items-center gap-2">
+              <span class="text-slate-500 font-semibold shrink-0">Date:</span>
+              <span id="prop-date" class="font-bold text-slate-800"></span>
+            </div>
+            <div class="flex justify-between items-center gap-2">
+              <span class="text-slate-500 font-semibold shrink-0">Project Name:</span>
+              <input type="text" id="prop-project" value="Hybrid Solar PV System" oninput="updateProjectMeta('projectName', this.value)" class="text-right font-bold text-slate-900 bg-transparent border-b border-dashed border-slate-300 focus:outline-none w-44">
+            </div>
+            <div class="flex justify-between items-center gap-2">
+              <span class="text-slate-500 font-semibold shrink-0">Client Name:</span>
+              <input type="text" id="prop-client" value="U Aung Min Residence" oninput="updateProjectMeta('clientName', this.value)" class="text-right font-bold text-slate-900 bg-transparent border-b border-dashed border-slate-300 focus:outline-none w-44">
+            </div>
+            <div class="flex justify-between items-center gap-2">
+              <span class="text-slate-500 font-semibold shrink-0">Client Phone:</span>
+              <input type="text" id="prop-client-phone" value="+95 9 400 000 000" oninput="updateProjectMeta('clientPhone', this.value)" class="text-right font-semibold text-slate-700 bg-transparent border-b border-dashed border-slate-300 focus:outline-none w-44">
+            </div>
+            <div class="flex justify-between items-center gap-2">
+              <span class="text-slate-500 font-semibold shrink-0">Site Address:</span>
+              <input type="text" id="prop-site-address" value="Chanayethazan Tsp, Mandalay" oninput="updateProjectMeta('siteAddress', this.value)" class="text-right font-semibold text-slate-700 bg-transparent border-b border-dashed border-slate-300 focus:outline-none w-44">
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. System & Roof Quick Check Summary -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+            <p class="text-[10px] uppercase font-bold text-slate-400">Architecture</p>
+            <p id="prop-sum-type" class="text-xs font-extrabold text-slate-900 mt-0.5">1P Hybrid + Gen</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+            <p class="text-[10px] uppercase font-bold text-slate-400">PV &amp; Inverter</p>
+            <p id="prop-sum-pv" class="text-xs font-extrabold text-amber-600 mt-0.5">4.96 kWp / 5 kW</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+            <p class="text-[10px] uppercase font-bold text-slate-400">Battery Bank</p>
+            <p id="prop-sum-inv-batt" class="text-xs font-extrabold text-emerald-700 mt-0.5">15.36 kWh</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+            <p class="text-[10px] uppercase font-bold text-slate-400">Roof Footprint &amp; Load</p>
+            <p id="prop-sum-roof" class="text-xs font-extrabold text-indigo-800 mt-0.5">0 ft × 0 ft | 0 kg</p>
+          </div>
+          <div class="bg-emerald-50 rounded-xl p-2.5 border border-emerald-200">
+            <p class="text-[10px] uppercase font-bold text-emerald-700">Est. ROI Payback</p>
+            <p id="prop-sum-roi" class="text-xs font-extrabold text-emerald-900 mt-0.5">0.0 Yrs</p>
+          </div>
+        </div>
+
+        <!-- 3. Bill of Quantities (BOQ) & Pricing Table -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-extrabold text-slate-900">1. Bill of Quantities (BOQ) &amp; Investment Summary</h3>
+            <button onclick="addCustomBoqItem()" class="no-print px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg">+ Add BOQ Item</button>
+          </div>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-900 text-white text-[10px] font-bold uppercase tracking-wider">
+                  <th class="py-2.5 px-3">Item Description</th>
+                  <th class="py-2.5 px-2 text-center w-16">Qty</th>
+                  <th class="py-2.5 px-2 text-center w-16">Unit</th>
+                  <th class="py-2.5 px-3 text-right w-32">Unit Price (<span class="curr-label">Ks</span>)</th>
+                  <th class="py-2.5 px-3 text-right w-32">Subtotal (<span class="curr-label">Ks</span>)</th>
+                  <th class="py-2.5 px-2 text-center w-8 no-print"></th>
+                </tr>
+              </thead>
+              <tbody id="boq-table-body" class="divide-y divide-slate-200 text-xs"></tbody>
+              <tfoot>
+                <tr class="bg-slate-50 border-t border-slate-200 text-xs">
+                  <td colspan="4" class="py-2 px-3 text-right font-semibold text-slate-600">Discount (%)</td>
+                  <td class="py-2 px-3 text-right">
+                    <input type="number" id="inp-boq-discount" min="0" max="50" step="0.5" value="0" oninput="updateState('boqDiscount', parseFloat(this.value) || 0)" class="w-20 text-right bg-white border border-slate-200 rounded px-2 py-0.5 font-bold text-xs">
+                  </td>
+                  <td class="no-print"></td>
+                </tr>
+                <tr class="bg-slate-100 font-extrabold text-slate-900 border-t-2 border-slate-300">
+                  <td colspan="4" class="py-3 px-3 text-right text-xs sm:text-sm">GRAND TOTAL (<span class="curr-label">Ks</span>)</td>
+                  <td id="boq-grand-total" class="py-3 px-3 text-right text-sm sm:text-base text-emerald-700">0</td>
+                  <td class="no-print"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- 4. Scope of Work, Exclusions, Payment Terms, Duration & Validity -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-1.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">2. Scope of Work</h3>
+            <textarea id="qt-scope" rows="4" oninput="updateQuotationTerm('scope', this.value)" class="w-full text-xs text-slate-700 bg-white border border-slate-200 rounded-lg p-2 focus:outline-none focus:border-amber-500"></textarea>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-1.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">3. Exclusions (Not Included)</h3>
+            <textarea id="qt-exclusions" rows="4" oninput="updateQuotationTerm('exclusions', this.value)" class="w-full text-xs text-slate-700 bg-white border border-slate-200 rounded-lg p-2 focus:outline-none focus:border-amber-500"></textarea>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-1.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">4. Payment Terms</h3>
+            <textarea id="qt-payment" rows="3" oninput="updateQuotationTerm('paymentTerms', this.value)" class="w-full text-xs text-slate-700 bg-white border border-slate-200 rounded-lg p-2 focus:outline-none focus:border-amber-500"></textarea>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2.5">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 mb-1">5. Project Duration</h3>
+              <input type="text" id="qt-duration" oninput="updateQuotationTerm('duration', this.value)" class="w-full text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
+            </div>
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 mb-1">6. Quotation Validity</h3>
+              <input type="text" id="qt-validity" oninput="updateQuotationTerm('validity', this.value)" class="w-full text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Embedded IEC 60617 SLD Preview (Optional in PDF) -->
+        <div id="proposal-sld-section" class="space-y-2">
+          <h3 class="text-sm font-extrabold text-slate-900">7. System Single-Line Diagram (IEC 60617 / IEC 60364-7-712)</h3>
+          <div id="proposal-sld-container" class="border border-slate-200 rounded-xl p-2 bg-white overflow-hidden"></div>
+        </div>
+
+        <!-- 6. Signature Blocks -->
+        <div class="grid grid-cols-3 gap-6 pt-6 border-t border-slate-200 text-xs">
+          <div class="space-y-8">
+            <p class="font-bold text-slate-500 uppercase text-[10px]">Prepared By</p>
+            <div class="border-t border-slate-400 pt-1.5">
+              <p id="sig-prepared" class="font-extrabold text-slate-900">U Kyaw Zin (BE Electrical)</p>
+              <p class="text-[10px] text-slate-500">Solar Engineering Team</p>
+            </div>
+          </div>
+          <div class="space-y-8">
+            <p class="font-bold text-slate-500 uppercase text-[10px]">Approved By</p>
+            <div class="border-t border-slate-400 pt-1.5">
+              <p id="sig-approved" class="font-extrabold text-slate-900">Managing Director</p>
+              <p class="text-[10px] text-slate-500">Authorized Signature</p>
+            </div>
+          </div>
+          <div class="space-y-8">
+            <p class="font-bold text-slate-500 uppercase text-[10px]">Client Acceptance</p>
+            <div class="border-t border-slate-400 pt-1.5">
+              <p id="sig-client" class="font-extrabold text-slate-900">U Aung Min Residence</p>
+              <p class="text-[10px] text-slate-500">Date &amp; Signature</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- SAVE / LOAD PROJECT MANAGER MODAL                                     -->
+  <!-- ===================================================================== -->
+  <div id="project-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3 sm:p-4 no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-navy-900 text-white flex items-center justify-between">
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold">Project Manager (LocalStorage &amp; JSON)</h2>
+          <p class="text-[11px] text-slate-400">Active workspace auto-saves automatically. Save client snapshots or export JSON backups.</p>
+        </div>
+        <button onclick="closeProjectModal()" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1">
+        <!-- Quick Save / Import / New Actions -->
+        <div class="flex flex-wrap items-center gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <button onclick="saveCurrentProject(false)" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold rounded-xl shadow-sm">
+            Save Current Project
+          </button>
+          <button onclick="saveCurrentProject(true)" class="px-3 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold rounded-xl">
+            Save As New Copy
+          </button>
+          <label class="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl cursor-pointer">
+            Import JSON (.json)
+            <input type="file" id="inp-import-json" accept=".json,application/json" onchange="importProjectJson(event)" class="hidden">
+          </label>
+          <button onclick="resetToNewProject()" class="ml-auto px-3 py-2 bg-white hover:bg-red-50 text-slate-600 hover:text-red-600 text-xs font-semibold rounded-xl border border-slate-200">
+            New Blank Project
+          </button>
+        </div>
+
+        <!-- Saved Projects List -->
+        <div class="space-y-2">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Saved Client Projects</h3>
+          <div id="saved-projects-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-[11px] text-slate-400 no-print px-4">
+    SolarPro Studio &bull; IEC 60364-7-712 &amp; IEC 60617 Engineering Suite
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- ENGINEERING ENGINE, IEC 60617 SLD GENERATOR, PNG/PDF EXPORT           -->
+  <!-- ===================================================================== -->
+  <script>
+    const STANDARD_INVERTERS = [3, 5, 6, 8, 10, 12, 15, 20, 30, 50, 100];
+    const PV_CABLES = [{ size: 4, amp: 40 }, { size: 6, amp: 55 }, { size: 10, amp: 75 }];
+    const BATT_CABLES = [
+      { size: 25, amp: 110, label: '25mm² Flex Cu' },
+      { size: 35, amp: 135, label: '35mm² Flex Cu' },
+      { size: 50, amp: 170, label: '50mm² Flex Cu' },
+      { size: 70, amp: 215, label: '70mm² Flex Cu' },
+      { size: 95, amp: 260, label: '95mm² Flex Cu' },
+      { size: 140, amp: 400, label: '2×70mm² Flex Cu' }
+    ];
+    const AC_CABLES = [
+      { size: 2.5, amp: 24 }, { size: 4, amp: 32 }, { size: 6, amp: 41 },
+      { size: 10, amp: 57 }, { size: 16, amp: 76 }, { size: 25, amp: 101 },
+      { size: 35, amp: 125 }, { size: 50, amp: 151 }, { size: 70, amp: 192 }
+    ];
+
+    const PRESETS = {
+      residential: [
+        { name: '1.5HP Inverter AC', watts: 1100, pf: 0.95, surge: 1.2, day: 5, night: 6, essential: true },
+        { name: '1HP Non-Inv AC', watts: 900, pf: 0.85, surge: 3.5, day: 4, night: 4, essential: false },
+        { name: 'Refrigerator', watts: 180, pf: 0.90, surge: 2.0, day: 8, night: 8, essential: true },
+        { name: 'LED Lights & Fans', watts: 180, pf: 0.95, surge: 1.0, day: 3, night: 6, essential: true },
+        { name: 'Water Pump 1HP', watts: 750, pf: 0.80, surge: 3.5, day: 1, night: 0, essential: false },
+        { name: 'Wi-Fi & CCTV', watts: 50, pf: 0.95, surge: 1.0, day: 12, night: 12, essential: true }
+      ],
+      commercial: [
+        { name: 'Office 2HP Inv AC', watts: 1600, pf: 0.95, surge: 1.2, day: 8, night: 0, essential: false },
+        { name: 'Office PCs (Set)', watts: 600, pf: 0.95, surge: 1.0, day: 8, night: 1, essential: false },
+        { name: 'Server & Network', watts: 800, pf: 0.95, surge: 1.0, day: 12, night: 12, essential: true },
+        { name: 'CCTV & Security', watts: 200, pf: 0.95, surge: 1.0, day: 2, night: 12, essential: true },
+        { name: '3P Lift / Motor 5kW', watts: 5000, pf: 0.82, surge: 3.5, day: 2, night: 0, essential: false }
+      ]
+    };
+
+    const PV_SPECS = {
+      '550': { name: '550W Mono PERC', watts: 550, voc: 49.8, vmp: 41.9, isc: 14.0, imp: 13.1, lenMm: 2278, widMm: 1134, kg: 27.5 },
+      '585': { name: '585W N-Type TOPCon', watts: 585, voc: 51.6, vmp: 43.2, isc: 14.5, imp: 13.6, lenMm: 2278, widMm: 1134, kg: 28.0 },
+      '610': { name: '610W N-Type Bifacial', watts: 610, voc: 52.8, vmp: 44.1, isc: 15.6, imp: 14.8, lenMm: 2382, widMm: 1134, kg: 32.0 },
+      '620': { name: '620W N-Type Bifacial', watts: 620, voc: 53.2, vmp: 44.5, isc: 15.8, imp: 14.9, lenMm: 2382, widMm: 1134, kg: 32.5 },
+      '660': { name: '660W High-Power', watts: 660, voc: 45.6, vmp: 38.2, isc: 18.5, imp: 17.3, lenMm: 2384, widMm: 1303, kg: 34.5 }
+    };
+
+    const LS_ACTIVE_KEY = 'solarpro_active_state';
+    const LS_PROJECTS_KEY = 'solarpro_saved_projects';
+    const LS_BRANDING_KEY = 'solarpro_company_branding';
+
+    let branding = {
+      logo: '',
+      company: 'SolarPro Engineering Services',
+      tagline: 'Solar PV Engineering, Procurement & Construction',
+      phone: '+95 9 790 123 456',
+      email: 'info@solarpro.mm',
+      address: 'Mandalay, Myanmar',
+      preparedBy: 'U Kyaw Zin (BE Electrical)',
+      approvedBy: 'Managing Director'
+    };
+
+    const state = {
+      projectId: null,
+      activeTab: 'sizing',
+      projectType: 'residential',
+      systemMode: 'hybrid_gen',
+      currency: 'MMK',
+      fxRate: 4500,
+      surgeMode: 'staggered',
+
+      projectMeta: {
+        refNo: 'QT-2026-001',
+        projectName: 'Hybrid Solar PV System',
+        clientName: 'U Aung Min Residence',
+        clientPhone: '+95 9 400 000 000',
+        siteAddress: 'Chanayethazan Tsp, Mandalay'
+      },
+
+      loads: [
+        { id: 1, name: '1.5HP Inverter AC', watts: 1100, qty: 1, pf: 0.95, surge: 1.2, day: 4, night: 6, essential: true },
+        { id: 2, name: 'Refrigerator', watts: 180, qty: 1, pf: 0.90, surge: 2.0, day: 8, night: 8, essential: true },
+        { id: 3, name: 'LED Lights & Fans', watts: 180, qty: 1, pf: 0.95, surge: 1.0, day: 3, night: 6, essential: true },
+        { id: 4, name: 'Wi-Fi & CCTV', watts: 50, qty: 1, pf: 0.95, surge: 1.0, day: 12, night: 12, essential: true },
+        { id: 5, name: 'Water Pump 1HP', watts: 750, qty: 1, pf: 0.80, surge: 3.5, day: 1, night: 0, essential: false }
+      ],
+
+      backupMode: 'ess_uniform',
+      uniformBackupHrs: 8,
+      manualBackupKw: 1.5,
+      manualBackupHrs: 8,
+      batteryVoltage: 51.2,
+      batteryUnitKwh: 15.36,
+      batteryModuleLabel: '51.2V 300Ah',
+      dod: 80,
+      invEff: 95,
+
+      pvPresetKey: '620',
+      pvName: '620W N-Type Bifacial',
+      pvWatts: 620, pvVoc: 53.2, pvVmp: 44.5, pvIsc: 15.8, pvImp: 14.9,
+      pvLenMm: 2382, pvWidMm: 1134, pvKg: 32.5,
+      psh: 5.0, weatherMargin: 10, derating: 0.82,
+
+      // Roof Area & Weight Quick Check
+      roofOrientation: 'portrait',
+      roofRows: 0,
+      roofMargin: 15,
+
+      lenPv: 20, lenBatt: 2, lenAc: 15, tempDerate: 0.91,
+
+      // Tab 4 SLD Options
+      sldStyle: 'iec',
+      sldTheme: 'white',
+      includeGridSolarAts: true,
+      includeSldLegend: true,
+      includeSldInPdf: true,
+      sldZoom: 1.0,
+
+      // Tab 5 Gen Fuel
+      genEnabled: true,
+      fuelType: 'diesel',
+      genKva: 10,
+      genHrsDay: 6,
+      autoFuelCurve: true,
+      fuelLhr: 1.4,
+      fuelPrice: 3200,
+      genMaintMo: 120000,
+      gridTariff: 125,
+
+      boqDiscount: 0,
+      customBoqItems: [],
+      boqPrices: {
+        panel: 420000,
+        inverter: 4200000,
+        battery: 7800000,
+        mounting: 1100000,
+        protection: 950000,
+        ats: 350000,
+        cabling: 480000,
+        install: 1200000
+      },
+
+      quotationTerms: {
+        scope: '1. Supply & installation of Solar PV Modules, Hybrid Inverter & LiFePO4 Battery Bank.\n2. Aluminum roof mounting structure, AC/DC cabling, gPV fuses, DC/AC SPD & earthing.\n3. System testing, commissioning, monitoring app setup & user handover training.',
+        exclusions: '1. Civil work, roof waterproofing or structural reinforcement.\n2. Existing building electrical service / internal rewiring.\n3. MESC / MOEP meter application, transformer or utility fees.\n4. Scaffolding or crane rental if required for high-rise access.',
+        paymentTerms: '• 50% Advance upon Quotation Confirmation\n• 40% upon Material Delivery to Site\n• 10% upon Final Testing & Commissioning',
+        duration: '3 – 5 Working Days upon material arrival on site',
+        validity: '7 Days from the date of quotation'
+      }
+    };
+
+    let calc = {};
+    let chart24h = null;
+    let chartFuelRoi = null;
+
+    function showToast(msg, isError = false) {
+      const c = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg border flex items-center gap-2 transition-opacity duration-300 ${isError ? 'bg-red-900 border-red-700' : 'bg-slate-900 border-slate-700'}`;
+      el.innerHTML = `<span class="w-2 h-2 rounded-full ${isError ? 'bg-red-400' : 'bg-emerald-400'}"></span>${msg}`;
+      c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2600);
+    }
+
+    function fmtMoney(val) {
+      if (state.currency === 'USD') return '$' + Math.round(val).toLocaleString('en-US');
+      return Math.round(val).toLocaleString('en-US') + ' Ks';
+    }
+
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('border-amber-400', 'text-amber-400');
+        b.classList.add('border-transparent', 'text-slate-400', 'hover:text-white');
+      });
+      const active = document.getElementById(`nav-${tabId}`);
+      active.classList.remove('border-transparent', 'text-slate-400', 'hover:text-white');
+      active.classList.add('border-amber-400', 'text-amber-400');
+    }
+
+    function setProjectType(type) {
+      state.projectType = type;
+      document.getElementById('btn-proj-res').className = type === 'residential'
+        ? 'flex-1 sm:flex-none px-3 py-1.5 text-[11px] sm:text-xs font-bold rounded-lg bg-amber-500 text-slate-950 shadow-sm text-center'
+        : 'flex-1 sm:flex-none px-3 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg text-slate-300 hover:text-white text-center';
+      document.getElementById('btn-proj-com').className = type === 'commercial'
+        ? 'flex-1 sm:flex-none px-3 py-1.5 text-[11px] sm:text-xs font-bold rounded-lg bg-amber-500 text-slate-950 shadow-sm text-center'
+        : 'flex-1 sm:flex-none px-3 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg text-slate-300 hover:text-white text-center';
+      renderPresets();
+      recalculateAll();
+    }
+
+    function onSystemModeChange(val) {
+      state.systemMode = val;
+      const hasGen = val === 'hybrid_gen' || val === 'offgrid_gen';
+      state.genEnabled = hasGen;
+      document.getElementById('chk-enable-gen').checked = hasGen;
+      document.getElementById('gen-inputs-grid').classList.toggle('opacity-50', !hasGen);
+      recalculateAll();
+    }
+
+    function toggleGenAnalysis(checked) {
+      state.genEnabled = checked;
+      document.getElementById('gen-inputs-grid').classList.toggle('opacity-50', !checked);
+      recalculateAll();
+    }
+
+    function setCurrency(curr) {
+      if (state.currency === curr) return;
+      const factor = curr === 'USD' ? (1 / state.fxRate) : state.fxRate;
+      state.currency = curr;
+      const convert = (v, r) => curr === 'USD' ? +(v * factor).toFixed(2) : Math.round((v * factor) / r) * r;
+      Object.keys(state.boqPrices).forEach(k => state.boqPrices[k] = convert(state.boqPrices[k], 10000));
+      state.fuelPrice = convert(state.fuelPrice, 50);
+      state.genMaintMo = convert(state.genMaintMo, 5000);
+      state.gridTariff = convert(state.gridTariff, 5);
+      document.getElementById('inp-fuel-price').value = state.fuelPrice;
+      document.getElementById('inp-gen-maint').value = state.genMaintMo;
+      document.getElementById('inp-grid-tariff').value = state.gridTariff;
+
+      document.getElementById('btn-curr-mmk').className = curr === 'MMK' ? 'px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-emerald-500 text-slate-950' : 'px-2.5 py-1.5 text-[11px] font-semibold rounded-lg text-slate-300';
+      document.getElementById('btn-curr-usd').className = curr === 'USD' ? 'px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-emerald-500 text-slate-950' : 'px-2.5 py-1.5 text-[11px] font-semibold rounded-lg text-slate-300';
+      document.querySelectorAll('.curr-label').forEach(el => el.textContent = curr === 'USD' ? '$' : 'Ks');
+      recalculateAll();
+    }
+
+    function updateFxRate(val) {
+      const n = parseFloat(val);
+      if (n >= 500) { state.fxRate = n; showToast(`FX Rate: 1 USD = ${n.toLocaleString()} MMK`); }
+    }
+
+    function setSurgeMode(mode) {
+      state.surgeMode = mode;
+      document.getElementById('btn-surge-staggered').className = mode === 'staggered' ? 'px-3 py-1.5 text-[11px] font-bold rounded-lg bg-white text-slate-900 shadow-sm' : 'px-3 py-1.5 text-[11px] font-semibold rounded-lg text-slate-500';
+      document.getElementById('btn-surge-simultaneous').className = mode === 'simultaneous' ? 'px-3 py-1.5 text-[11px] font-bold rounded-lg bg-white text-slate-900 shadow-sm' : 'px-3 py-1.5 text-[11px] font-semibold rounded-lg text-slate-500';
+      recalculateAll();
+    }
+
+    function updateState(key, val) {
+      state[key] = val;
+      if (key === 'backupMode') {
+        document.getElementById('essential-checklist-panel').classList.toggle('hidden', val === 'manual');
+        document.getElementById('uniform-hours-wrap').classList.toggle('hidden', val !== 'ess_uniform');
+        document.getElementById('manual-backup-inputs').classList.toggle('hidden', val !== 'manual');
+      }
+      recalculateAll();
+    }
+
+    function onBatteryPresetChange(val) {
+      state.batteryUnitKwh = parseFloat(val);
+      const map = { '5.12': '51.2V 100Ah', '10.24': '51.2V 200Ah', '15.36': '51.2V 300Ah' };
+      state.batteryModuleLabel = map[val] || '51.2V LiFePO4';
+      recalculateAll();
+    }
+
+    function onPvPresetChange(val) {
+      const s = PV_SPECS[val];
+      if (!s) return;
+      state.pvPresetKey = val;
+      state.pvName = s.name; state.pvWatts = s.watts;
+      state.pvVoc = s.voc; state.pvVmp = s.vmp; state.pvIsc = s.isc; state.pvImp = s.imp;
+      state.pvLenMm = s.lenMm; state.pvWidMm = s.widMm; state.pvKg = s.kg;
+      document.getElementById('inp-pv-voc').value = s.voc;
+      document.getElementById('inp-pv-vmp').value = s.vmp;
+      document.getElementById('inp-pv-isc').value = s.isc;
+      document.getElementById('inp-pv-imp').value = s.imp;
+      recalculateAll();
+    }
+
+    function setRoofOrientation(ori) {
+      state.roofOrientation = ori;
+      document.getElementById('btn-ori-portrait').className = ori === 'portrait' ? 'flex-1 py-1 text-[11px] font-bold rounded-lg bg-white text-slate-900 shadow-sm' : 'flex-1 py-1 text-[11px] font-semibold rounded-lg text-slate-500';
+      document.getElementById('btn-ori-landscape').className = ori === 'landscape' ? 'flex-1 py-1 text-[11px] font-bold rounded-lg bg-white text-slate-900 shadow-sm' : 'flex-1 py-1 text-[11px] font-semibold rounded-lg text-slate-500';
+      recalculateAll();
+    }
+
+    function updateProjectMeta(key, val) {
+      state.projectMeta[key] = val;
+      if (key === 'clientName') {
+        const sigC = document.getElementById('sig-client');
+        if (sigC) sigC.textContent = val || 'Client Signature';
+      }
+      if (key === 'projectName') {
+        const hdr = document.getElementById('hdr-project-name');
+        if (hdr) hdr.textContent = val || 'Projects / Save';
+      }
+      renderSld();
+      autoSaveActiveState();
+    }
+
+    function updateQuotationTerm(key, val) {
+      state.quotationTerms[key] = val;
+      autoSaveActiveState();
+    }
+
+    function toggleIncludeSldInPdf(checked) {
+      state.includeSldInPdf = checked;
+      document.getElementById('proposal-sld-section').classList.toggle('hidden', !checked);
+      autoSaveActiveState();
+    }
+
+    // Company Branding Persistence
+    function loadBranding() {
+      try {
+        const raw = localStorage.getItem(LS_BRANDING_KEY);
+        if (raw) branding = { ...branding, ...JSON.parse(raw) };
+      } catch (e) {}
+      applyBrandingToUI();
+    }
+
+    function saveBranding() {
+      try { localStorage.setItem(LS_BRANDING_KEY, JSON.stringify(branding)); } catch (e) {}
+    }
+
+    function updateBranding(key, val) {
+      branding[key] = val;
+      saveBranding();
+      applyBrandingToUI();
+      renderSld();
+    }
+
+    function handleLogoUpload(evt) {
+      const file = evt.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        branding.logo = e.target.result;
+        saveBranding();
+        applyBrandingToUI();
+        showToast('Company logo updated!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearCompanyLogo() {
+      branding.logo = '';
+      document.getElementById('inp-logo-upload').value = '';
+      saveBranding();
+      applyBrandingToUI();
+      showToast('Company logo cleared');
+    }
+
+    function applyBrandingToUI() {
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el && el.value !== v) el.value = v; };
+      setVal('brand-company', branding.company);
+      setVal('brand-tagline', branding.tagline);
+      setVal('brand-phone', branding.phone);
+      setVal('brand-email', branding.email);
+      setVal('brand-address', branding.address);
+      setVal('brand-prepared', branding.preparedBy);
+      setVal('brand-approved', branding.approvedBy);
+
+      document.getElementById('print-company-name').textContent = branding.company;
+      document.getElementById('print-company-tagline').textContent = branding.tagline;
+      document.getElementById('print-company-contact').textContent = `${branding.phone} • ${branding.email}`;
+      document.getElementById('print-company-address').textContent = branding.address;
+      document.getElementById('sig-prepared').textContent = branding.preparedBy;
+      document.getElementById('sig-approved').textContent = branding.approvedBy;
+
+      const hasLogo = Boolean(branding.logo);
+      const prevImg = document.getElementById('branding-logo-preview');
+      const prevPh = document.getElementById('branding-logo-placeholder');
+      const prImg = document.getElementById('print-logo-img');
+      const prFb = document.getElementById('print-logo-fallback');
+      if (hasLogo) {
+        prevImg.src = branding.logo; prevImg.classList.remove('hidden'); prevPh.classList.add('hidden');
+        prImg.src = branding.logo; prImg.classList.remove('hidden'); prFb.classList.add('hidden');
+      } else {
+        prevImg.classList.add('hidden'); prevPh.classList.remove('hidden');
+        prImg.classList.add('hidden'); prFb.classList.remove('hidden');
+      }
+    }
+
+    // Custom BOQ Items
+    function addCustomBoqItem() {
+      state.customBoqItems.push({ id: Date.now(), desc: 'Custom Accessory / Service', qty: 1, unit: 'Lot', price: 0 });
+      recalculateAll(true);
+    }
+
+    function updateCustomBoq(id, field, val) {
+      const it = state.customBoqItems.find(x => x.id === id);
+      if (!it) return;
+      it[field] = (field === 'desc' || field === 'unit') ? val : (parseFloat(val) || 0);
+      recalculateAll(false);
+    }
+
+    function deleteCustomBoq(id) {
+      state.customBoqItems = state.customBoqItems.filter(x => x.id !== id);
+      recalculateAll(true);
+    }
+
+    // =========================================================================
+    // SAVE / LOAD PROJECT MANAGER (LOCALSTORAGE + JSON EXPORT/IMPORT)
+    // =========================================================================
+    function autoSaveActiveState() {
+      try {
+        localStorage.setItem(LS_ACTIVE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function getSavedProjects() {
+      try {
+        return JSON.parse(localStorage.getItem(LS_PROJECTS_KEY) || '[]');
+      } catch (e) { return []; }
+    }
+
+    function setSavedProjects(list) {
+      try { localStorage.setItem(LS_PROJECTS_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+
+    function openProjectModal() {
+      renderSavedProjectsList();
+      const m = document.getElementById('project-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeProjectModal() {
+      const m = document.getElementById('project-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function saveCurrentProject(asNewCopy = false) {
+      const list = getSavedProjects();
+      const id = (!asNewCopy && state.projectId) ? state.projectId : ('proj_' + Date.now());
+      state.projectId = id;
+      const summary = `${(calc.pvKwp || 0).toFixed(2)} kWp | ${calc.recInvKw || 5} kW Inv | ${(calc.installedBattKwh || 0).toFixed(1)} kWh`;
+      const record = {
+        id,
+        projectName: state.projectMeta.projectName || 'Untitled Solar Project',
+        clientName: state.projectMeta.clientName || 'Client',
+        summary,
+        updatedAt: new Date().toLocaleString(),
+        data: JSON.parse(JSON.stringify(state))
+      };
+      const idx = list.findIndex(p => p.id === id);
+      if (idx >= 0) list[idx] = record; else list.unshift(record);
+      setSavedProjects(list);
+      autoSaveActiveState();
+      renderSavedProjectsList();
+      showToast(asNewCopy ? 'Saved as new project copy!' : 'Project saved to browser!');
+    }
+
+    function loadSavedProject(id) {
+      const p = getSavedProjects().find(x => x.id === id);
+      if (!p) return;
+      applyLoadedState(p.data);
+      closeProjectModal();
+      showToast(`Loaded: ${p.projectName}`);
+    }
+
+    function duplicateSavedProject(id) {
+      const list = getSavedProjects();
+      const p = list.find(x => x.id === id);
+      if (!p) return;
+      const copy = JSON.parse(JSON.stringify(p));
+      copy.id = 'proj_' + Date.now();
+      copy.projectName = p.projectName + ' (Copy)';
+      copy.data.projectId = copy.id;
+      copy.data.projectMeta.projectName = copy.projectName;
+      copy.updatedAt = new Date().toLocaleString();
+      list.unshift(copy);
+      setSavedProjects(list);
+      renderSavedProjectsList();
+      showToast('Project duplicated!');
+    }
+
+    function deleteSavedProject(id) {
+      const list = getSavedProjects().filter(x => x.id !== id);
+      setSavedProjects(list);
+      if (state.projectId === id) state.projectId = null;
+      renderSavedProjectsList();
+      showToast('Project deleted');
+    }
+
+    function exportProjectJson(id) {
+      const p = getSavedProjects().find(x => x.id === id);
+      if (!p) return;
+      const blob = new Blob([JSON.stringify(p.data, null, 2)], { type: 'application/json' });
+      const safeName = (p.projectName || 'solarpro_project').replace(/[^a-z0-9_-]/gi, '_');
+      triggerBlobDownload(blob, `${safeName}.json`);
+      showToast('Project JSON exported!');
+    }
+
+    function importProjectJson(evt) {
+      const file = evt.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !Array.isArray(parsed.loads)) throw new Error('Invalid SolarPro JSON file.');
+          parsed.projectId = null;
+          applyLoadedState(parsed);
+          saveCurrentProject(true);
+          closeProjectModal();
+          showToast('JSON project imported successfully!');
+        } catch (err) {
+          showToast('Import failed: ' + err.message, true);
+        }
+      };
+      reader.readAsText(file);
+      evt.target.value = '';
+    }
+
+    function resetToNewProject() {
+      localStorage.removeItem(LS_ACTIVE_KEY);
+      location.reload();
+    }
+
+    function renderSavedProjectsList() {
+      const list = getSavedProjects();
+      const el = document.getElementById('saved-projects-list');
+      if (list.length === 0) {
+        el.innerHTML = `<div class="text-center py-6 text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">No saved projects yet. Click "Save Current Project" above.</div>`;
+        return;
+      }
+      el.innerHTML = list.map(p => `
+        <div class="p-3 rounded-xl border ${state.projectId === p.id ? 'border-emerald-400 bg-emerald-50/40' : 'border-slate-200 bg-white'} flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <p class="text-xs font-extrabold text-slate-900 truncate">${p.projectName}</p>
+              ${state.projectId === p.id ? '<span class="px-1.5 py-0.5 text-[9px] font-bold bg-emerald-100 text-emerald-700 rounded">ACTIVE</span>' : ''}
+            </div>
+            <p class="text-[11px] text-slate-600 truncate">${p.clientName} &bull; <span class="font-semibold text-amber-700">${p.summary}</span></p>
+            <p class="text-[10px] text-slate-400">Saved: ${p.updatedAt}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button onclick="loadSavedProject('${p.id}')" class="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold rounded-lg">Load</button>
+            <button onclick="duplicateSavedProject('${p.id}')" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg">Copy</button>
+            <button onclick="exportProjectJson('${p.id}')" class="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold rounded-lg">JSON</button>
+            <button onclick="deleteSavedProject('${p.id}')" class="px-2 py-1 bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold rounded-lg">Del</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function applyLoadedState(loaded) {
+      Object.assign(state, loaded);
+      state.projectMeta = { ...state.projectMeta, ...(loaded.projectMeta || {}) };
+      state.quotationTerms = { ...state.quotationTerms, ...(loaded.quotationTerms || {}) };
+      state.boqPrices = { ...state.boqPrices, ...(loaded.boqPrices || {}) };
+      if (!Array.isArray(state.customBoqItems)) state.customBoqItems = [];
+      syncAllInputsFromState();
+      renderLoadsUI();
+      recalculateAll(true);
+    }
+
+    function syncAllInputsFromState() {
+      const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      const setC = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+
+      setV('ctrl-system-mode', state.systemMode);
+      setV('ctrl-fx-rate', state.fxRate);
+      setV('inp-backup-mode', state.backupMode);
+      setV('inp-uniform-hrs', state.uniformBackupHrs);
+      setV('inp-manual-kw', state.manualBackupKw);
+      setV('inp-manual-hrs', state.manualBackupHrs);
+      setV('inp-batt-v', state.batteryVoltage);
+      setV('inp-batt-preset', String(state.batteryUnitKwh));
+      setV('inp-dod', state.dod);
+      setV('inp-inv-eff', state.invEff);
+      setV('inp-pv-preset', state.pvPresetKey || '620');
+      setV('inp-pv-voc', state.pvVoc);
+      setV('inp-pv-vmp', state.pvVmp);
+      setV('inp-pv-isc', state.pvIsc);
+      setV('inp-pv-imp', state.pvImp);
+      setV('inp-psh', state.psh);
+      setV('inp-margin', state.weatherMargin);
+      setV('inp-roof-rows', state.roofRows);
+      setV('inp-roof-margin', state.roofMargin);
+      setV('inp-len-pv', state.lenPv);
+      setV('inp-len-batt', state.lenBatt);
+      setV('inp-len-ac', state.lenAc);
+      setV('inp-temp-derate', String(state.tempDerate));
+      setV('ctrl-sld-theme', state.sldTheme);
+      setC('chk-grid-solar-ats', state.includeGridSolarAts);
+      setC('chk-sld-legend', state.includeSldLegend);
+      setC('chk-include-sld-pdf', state.includeSldInPdf);
+      setC('chk-enable-gen', state.genEnabled);
+      setV('inp-fuel-type', state.fuelType);
+      setV('inp-gen-kva', state.genKva);
+      setV('inp-gen-hrs', state.genHrsDay);
+      setC('chk-auto-fuel', state.autoFuelCurve);
+      setV('inp-fuel-lhr', state.fuelLhr);
+      setV('inp-fuel-price', state.fuelPrice);
+      setV('inp-gen-maint', state.genMaintMo);
+      setV('inp-grid-tariff', state.gridTariff);
+      setV('inp-boq-discount', state.boqDiscount || 0);
+
+      setV('prop-ref', state.projectMeta.refNo);
+      setV('prop-project', state.projectMeta.projectName);
+      setV('prop-client', state.projectMeta.clientName);
+      setV('prop-client-phone', state.projectMeta.clientPhone);
+      setV('prop-site-address', state.projectMeta.siteAddress);
+      document.getElementById('hdr-project-name').textContent = state.projectMeta.projectName || 'Projects / Save';
+      document.getElementById('sig-client').textContent = state.projectMeta.clientName || 'Client';
+
+      setV('qt-scope', state.quotationTerms.scope);
+      setV('qt-exclusions', state.quotationTerms.exclusions);
+      setV('qt-payment', state.quotationTerms.paymentTerms);
+      setV('qt-duration', state.quotationTerms.duration);
+      setV('qt-validity', state.quotationTerms.validity);
+
+      document.getElementById('proposal-sld-section').classList.toggle('hidden', !state.includeSldInPdf);
+      document.getElementById('essential-checklist-panel').classList.toggle('hidden', state.backupMode === 'manual');
+      document.getElementById('uniform-hours-wrap').classList.toggle('hidden', state.backupMode !== 'ess_uniform');
+      document.getElementById('manual-backup-inputs').classList.toggle('hidden', state.backupMode !== 'manual');
+      document.querySelectorAll('.curr-label').forEach(el => el.textContent = state.currency === 'USD' ? '$' : 'Ks');
+      document.getElementById('btn-curr-mmk').className = state.currency === 'MMK' ? 'px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-emerald-500 text-slate-950' : 'px-2.5 py-1.5 text-[11px] font-semibold rounded-lg text-slate-300';
+      document.getElementById('btn-curr-usd').className = state.currency === 'USD' ? 'px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-emerald-500 text-slate-950' : 'px-2.5 py-1.5 text-[11px] font-semibold rounded-lg text-slate-300';
+      setRoofOrientation(state.roofOrientation);
+    }
+
+    function onFuelTypeChange(val) {
+      state.fuelType = val;
+      const defMMK = val === 'diesel' ? 3200 : 3000;
+      state.fuelPrice = state.currency === 'USD' ? +(defMMK / state.fxRate).toFixed(2) : defMMK;
+      document.getElementById('inp-fuel-price').value = state.fuelPrice;
+      recalculateAll();
+    }
+
+    function onManualFuelBurn(val) {
+      state.autoFuelCurve = false;
+      document.getElementById('chk-auto-fuel').checked = false;
+      state.fuelLhr = parseFloat(val) || 0.5;
+      recalculateAll();
+    }
+
+    // Presets & Load CRUD
+    function renderPresets() {
+      document.getElementById('preset-context-label').textContent = state.projectType === 'residential' ? 'Residential 1P' : 'Commercial 3P';
+      document.getElementById('preset-buttons').innerHTML = PRESETS[state.projectType].map((p, i) => `
+        <button onclick="addPresetLoad(${i})" class="px-2.5 py-1.5 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 text-[11px] font-semibold rounded-lg border border-slate-200 transition-colors">
+          + ${p.name} <span class="text-slate-400">${p.watts}W</span>
+        </button>
+      `).join('');
+    }
+
+    function addPresetLoad(idx) {
+      const p = PRESETS[state.projectType][idx];
+      state.loads.push({ id: Date.now() + Math.random(), name: p.name, watts: p.watts, qty: 1, pf: p.pf, surge: p.surge, day: p.day, night: p.night, essential: p.essential });
+      renderLoadsUI(); recalculateAll(); showToast(`Added ${p.name}`);
+    }
+
+    function addCustomLoad() {
+      state.loads.push({ id: Date.now() + Math.random(), name: 'Custom Load', watts: 250, qty: 1, pf: 0.95, surge: 1.0, day: 4, night: 4, essential: true });
+      renderLoadsUI(); recalculateAll();
+    }
+
+    function clearAllLoads() { state.loads = []; renderLoadsUI(); recalculateAll(); }
+    function deleteLoad(id) { state.loads = state.loads.filter(l => l.id !== id); renderLoadsUI(); recalculateAll(); }
+
+    function toggleEssential(id, checked) {
+      const item = state.loads.find(l => l.id === id);
+      if (!item) return;
+      item.essential = checked;
+      const cid = String(id).replace('.', '_');
+      document.querySelectorAll(`.ess-chk-${cid}`).forEach(cb => cb.checked = checked);
+      recalculateAll();
+    }
+
+    function selectAllEssential(val) { state.loads.forEach(l => l.essential = val); renderLoadsUI(); recalculateAll(); }
+
+    function updateLoadField(id, field, val) {
+      const item = state.loads.find(l => l.id === id);
+      if (!item) return;
+      item[field] = field === 'name' ? val : (parseFloat(val) || 0);
+      const kwh = (item.watts * item.qty * (item.day + item.night)) / 1000;
+      const cid = String(id).replace('.', '_');
+      document.querySelectorAll(`.kwh-${cid}`).forEach(el => el.textContent = kwh.toFixed(2));
+      renderEssentialChecklist();
+      recalculateAll();
+    }
+
+    function renderLoadsUI() {
+      const tbody = document.getElementById('load-table-body');
+      const mobile = document.getElementById('load-mobile-cards');
+      if (state.loads.length === 0) {
+        const msg = `<div class="py-8 text-center text-xs text-slate-400">No appliances added. Tap a preset or "+ Add Load".</div>`;
+        tbody.innerHTML = `<tr><td colspan="10">${msg}</td></tr>`;
+        mobile.innerHTML = msg;
+        renderEssentialChecklist();
+        return;
+      }
+      tbody.innerHTML = state.loads.map(l => {
+        const cid = String(l.id).replace('.', '_');
+        const kwh = (l.watts * l.qty * (l.day + l.night)) / 1000;
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-2 px-2.5 text-center"><input type="checkbox" ${l.essential ? 'checked' : ''} onchange="toggleEssential(${l.id}, this.checked)" class="ess-chk-${cid} w-4 h-4 accent-emerald-600 rounded cursor-pointer"></td>
+            <td class="py-2 px-2.5"><input type="text" value="${l.name}" oninput="updateLoadField(${l.id}, 'name', this.value)" class="w-full bg-transparent border border-transparent hover:border-slate-200 focus:border-amber-500 focus:bg-white rounded px-2 py-1 text-xs font-semibold"></td>
+            <td class="py-2 px-2"><input type="number" min="1" value="${l.qty}" oninput="updateLoadField(${l.id}, 'qty', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-xs font-bold text-center"></td>
+            <td class="py-2 px-2"><input type="number" min="0" value="${l.watts}" oninput="updateLoadField(${l.id}, 'watts', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-xs font-bold"></td>
+            <td class="py-2 px-2"><input type="number" min="0.5" max="1" step="0.05" value="${l.pf}" oninput="updateLoadField(${l.id}, 'pf', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded px-1 py-1 text-xs font-bold text-center"></td>
+            <td class="py-2 px-2"><input type="number" min="1" max="6" step="0.5" value="${l.surge}" oninput="updateLoadField(${l.id}, 'surge', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded px-1 py-1 text-xs font-bold text-center"></td>
+            <td class="py-2 px-2"><input type="number" min="0" max="24" step="0.5" value="${l.day}" oninput="updateLoadField(${l.id}, 'day', this.value)" class="w-full bg-amber-50/60 border border-amber-200 rounded px-1.5 py-1 text-xs font-bold text-center"></td>
+            <td class="py-2 px-2"><input type="number" min="0" max="24" step="0.5" value="${l.night}" oninput="updateLoadField(${l.id}, 'night', this.value)" class="w-full bg-emerald-50/60 border border-emerald-200 rounded px-1.5 py-1 text-xs font-bold text-center"></td>
+            <td class="kwh-${cid} py-2 px-2.5 text-right text-xs font-extrabold text-slate-900">${kwh.toFixed(2)}</td>
+            <td class="py-2 px-2 text-center"><button onclick="deleteLoad(${l.id})" class="text-slate-400 hover:text-red-600 font-bold text-xs">✕</button></td>
+          </tr>`;
+      }).join('');
+
+      mobile.innerHTML = state.loads.map(l => {
+        const cid = String(l.id).replace('.', '_');
+        const kwh = (l.watts * l.qty * (l.day + l.night)) / 1000;
+        return `
+          <div class="p-3.5 space-y-2 bg-white">
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex items-center gap-2 text-[11px] font-bold text-emerald-700">
+                <input type="checkbox" ${l.essential ? 'checked' : ''} onchange="toggleEssential(${l.id}, this.checked)" class="ess-chk-${cid} w-4 h-4 accent-emerald-600 rounded"> Essential Night
+              </label>
+              <div class="flex items-center gap-3">
+                <span class="text-xs font-extrabold"><span class="kwh-${cid}">${kwh.toFixed(2)}</span> kWh</span>
+                <button onclick="deleteLoad(${l.id})" class="text-slate-400 hover:text-red-600 font-bold text-xs">✕</button>
+              </div>
+            </div>
+            <input type="text" value="${l.name}" oninput="updateLoadField(${l.id}, 'name', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+            <div class="grid grid-cols-4 gap-2">
+              <div><label class="block text-[10px] text-slate-500">Qty</label><input type="number" min="1" value="${l.qty}" oninput="updateLoadField(${l.id}, 'qty', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs font-bold"></div>
+              <div><label class="block text-[10px] text-slate-500">Watts</label><input type="number" min="0" value="${l.watts}" oninput="updateLoadField(${l.id}, 'watts', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs font-bold"></div>
+              <div><label class="block text-[10px] text-amber-700">Day(h)</label><input type="number" min="0" max="24" step="0.5" value="${l.day}" oninput="updateLoadField(${l.id}, 'day', this.value)" class="w-full bg-amber-50 border border-amber-200 rounded px-2 py-1 text-xs font-bold"></div>
+              <div><label class="block text-[10px] text-emerald-700">Night(h)</label><input type="number" min="0" max="24" step="0.5" value="${l.night}" oninput="updateLoadField(${l.id}, 'night', this.value)" class="w-full bg-emerald-50 border border-emerald-200 rounded px-2 py-1 text-xs font-bold"></div>
+            </div>
+          </div>`;
+      }).join('');
+      renderEssentialChecklist();
+    }
+
+    function renderEssentialChecklist() {
+      const c = document.getElementById('essential-checklist-items');
+      if (state.loads.length === 0) { c.innerHTML = `<p class="text-xs text-slate-500 col-span-2">Add appliances in Tab 1.</p>`; return; }
+      c.innerHTML = state.loads.map(l => {
+        const cid = String(l.id).replace('.', '_');
+        return `
+          <label class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border ${l.essential ? 'border-emerald-400' : 'border-slate-200'} cursor-pointer">
+            <div class="flex items-center gap-2 min-w-0">
+              <input type="checkbox" ${l.essential ? 'checked' : ''} onchange="toggleEssential(${l.id}, this.checked)" class="ess-chk-${cid} w-4 h-4 accent-emerald-600 rounded shrink-0">
+              <span class="text-[11px] font-semibold text-slate-800 truncate">${l.name}</span>
+            </div>
+            <span class="text-[10px] font-bold text-slate-500 shrink-0">${l.watts * l.qty}W</span>
+          </label>`;
+      }).join('');
+    }
+
+    function updateBoqPrice(key, val) {
+      state.boqPrices[key] = parseFloat(val) || 0;
+      recalculateAll(false);
+    }
+
+    // =========================================================================
+    // MASTER ENGINEERING CALCULATION ENGINE
+    // =========================================================================
+    function recalculateAll(renderBoqInputs = true) {
+      let connectedW = 0, dayKwh = 0, allNightKwh = 0;
+      let essNightW = 0, essIndNightKwh = 0;
+      let maxExtraSurgeW = 0, simSurgeW = 0;
+
+      state.loads.forEach(l => {
+        const runW = l.watts * l.qty;
+        const mult = Math.max(1, l.surge || 1);
+        connectedW += runW;
+        dayKwh += (runW * l.day) / 1000;
+        allNightKwh += (runW * l.night) / 1000;
+        if (l.essential) {
+          essNightW += runW;
+          essIndNightKwh += (runW * l.night) / 1000;
+        }
+        simSurgeW += runW * mult;
+        const extra = l.watts * (mult - 1.0);
+        if (extra > maxExtraSurgeW) maxExtraSurgeW = extra;
+      });
+
+      const peakRunningW = connectedW * 0.85;
+      const peakSurgeW = state.surgeMode === 'staggered' ? (connectedW + maxExtraSurgeW) : simSurgeW;
+      const essNightKw = essNightW / 1000;
+
+      const essDisplayKwh = state.backupMode === 'ess_uniform' ? (essNightKw * state.uniformBackupHrs) : essIndNightKwh;
+      document.getElementById('sum-connected-w').textContent = `${Math.round(connectedW).toLocaleString()} W`;
+      document.getElementById('sum-running-w').textContent = `${Math.round(peakRunningW).toLocaleString()} W`;
+      document.getElementById('sum-surge-w').textContent = `${Math.round(peakSurgeW).toLocaleString()} W`;
+      document.getElementById('sum-day-kwh').textContent = `${dayKwh.toFixed(2)} kWh`;
+      document.getElementById('sum-all-night-kwh').textContent = `${allNightKwh.toFixed(2)} kWh`;
+      document.getElementById('sum-ess-night').textContent = `${essNightKw.toFixed(2)} kW`;
+      document.getElementById('sum-ess-night-kwh').textContent = `${essDisplayKwh.toFixed(2)} kWh`;
+
+      // Inverter Sizing
+      const minInvKw = Math.max((connectedW / 1000) * 1.25, (peakSurgeW / 1000) / 2.0, 1.0);
+      let recInvKw = STANDARD_INVERTERS.find(r => r >= minInvKw) || 100;
+      if (state.projectType === 'commercial' && recInvKw < 10) recInvKw = 10;
+      const surgePass = (recInvKw * 2.0) >= (peakSurgeW / 1000);
+
+      // Battery Sizing
+      const isOnGrid = state.systemMode === 'ongrid';
+      let targetLoadKw = 0, targetHrs = 0, netBackupKwh = 0;
+      if (state.backupMode === 'ess_uniform') {
+        targetLoadKw = essNightKw; targetHrs = state.uniformBackupHrs; netBackupKwh = essNightKw * state.uniformBackupHrs;
+      } else if (state.backupMode === 'ess_individual') {
+        targetLoadKw = essNightKw; netBackupKwh = essIndNightKwh; targetHrs = essNightKw > 0 ? (essIndNightKwh / essNightKw) : 0;
+      } else {
+        targetLoadKw = state.manualBackupKw; targetHrs = state.manualBackupHrs; netBackupKwh = state.manualBackupKw * state.manualBackupHrs;
+      }
+
+      const dodFrac = state.dod / 100;
+      const effFrac = Math.max(0.5, Math.min(0.99, state.invEff / 100));
+      const grossReqKwh = isOnGrid ? 0 : (netBackupKwh / (dodFrac * effFrac));
+      const exactUnits = isOnGrid ? 0 : (grossReqKwh / state.batteryUnitKwh);
+      const battUnits = isOnGrid ? 0 : (netBackupKwh > 0 ? Math.max(1, Math.ceil(exactUnits)) : 1);
+      const installedBattKwh = battUnits * state.batteryUnitKwh;
+      const actualHrs = (!isOnGrid && targetLoadKw > 0) ? ((installedBattKwh * dodFrac * effFrac) / targetLoadKw) : 0;
+
+      document.getElementById('val-dod').textContent = `${state.dod}%`;
+      document.getElementById('batt-mode-badge').textContent = isOnGrid ? 'On-Grid (No Batt)' : 'LiFePO4';
+      document.getElementById('brk-units-pill').textContent = isOnGrid ? '0 Units' : `${battUnits} Unit${battUnits > 1 ? 's' : ''}`;
+      document.getElementById('brk-load-time').textContent = `${targetLoadKw.toFixed(2)} kW × ${targetHrs.toFixed(1)} hrs`;
+      document.getElementById('brk-net-kwh').textContent = `${netBackupKwh.toFixed(2)} kWh`;
+      document.getElementById('brk-formula-hint').textContent = `(÷${dodFrac.toFixed(2)}÷${effFrac.toFixed(2)})`;
+      document.getElementById('brk-gross-kwh').textContent = `${grossReqKwh.toFixed(2)} kWh`;
+      document.getElementById('brk-units-exact').textContent = isOnGrid ? 'N/A (On-Grid)' : `${exactUnits.toFixed(2)} → ${battUnits} Unit${battUnits > 1 ? 's' : ''}`;
+      document.getElementById('brk-installed-kwh').textContent = `${installedBattKwh.toFixed(2)} kWh`;
+      document.getElementById('brk-actual-hrs').textContent = `${actualHrs.toFixed(1)} hrs`;
+
+      const frac = exactUnits - Math.floor(exactUnits);
+      const tipEl = document.getElementById('smart-batt-tip');
+      if (!isOnGrid && battUnits >= 2 && frac > 0 && frac <= 0.15) {
+        tipEl.innerHTML = `<strong>Smart Engineering Tip:</strong> Exact requirement is <strong>${exactUnits.toFixed(2)} units</strong>. Increasing DoD from ${state.dod}% to ${Math.min(90, state.dod + 5)}% can save <strong>1 full battery unit</strong>!`;
+        tipEl.classList.remove('hidden');
+      } else {
+        tipEl.classList.add('hidden');
+      }
+
+      // Dual-Objective PV Sizing
+      const weatherFactor = 1 + (state.weatherMargin / 100);
+      const totalPvReqKwh = (dayKwh + (isOnGrid ? 0 : (netBackupKwh / 0.90))) * weatherFactor;
+      const reqPvKw = totalPvReqKwh / (state.psh * state.derating);
+      const rawPanels = Math.max(4, Math.ceil((reqPvKw * 1000) / state.pvWatts));
+
+      const maxMpptV = state.projectType === 'commercial' ? 1000 : 500;
+      const maxPerString = Math.max(1, Math.floor((maxMpptV * 0.92) / (state.pvVoc * 1.1)));
+      const numStrings = Math.max(1, Math.ceil(rawPanels / maxPerString));
+      const panelsPerString = Math.ceil(rawPanels / numStrings);
+      const totalPanels = numStrings * panelsPerString;
+      const pvKwp = (totalPanels * state.pvWatts) / 1000;
+      const stringVocCold = panelsPerString * state.pvVoc * 1.1;
+      const stringVmp = panelsPerString * state.pvVmp;
+      const mpptPass = stringVocCold < maxMpptV && stringVmp >= 120;
+
+      document.getElementById('val-psh').textContent = `${state.psh.toFixed(1)} hrs`;
+      document.getElementById('val-margin').textContent = `${state.weatherMargin}%`;
+      document.getElementById('out-inv-rec').textContent = `${recInvKw} kW`;
+      document.getElementById('out-inv-surge').textContent = surgePass ? 'Surge PASS' : 'Surge WARN';
+      document.getElementById('out-pv-kwp').textContent = `${pvKwp.toFixed(2)} kWp`;
+      document.getElementById('out-pv-strings').textContent = `${numStrings}P × ${panelsPerString}S (${totalPanels} pcs)`;
+      document.getElementById('out-pv-voc').textContent = `${stringVocCold.toFixed(1)} V`;
+      document.getElementById('out-pv-maxv').textContent = `Max ${maxMpptV}V`;
+      document.getElementById('out-pv-vmp').textContent = `${stringVmp.toFixed(1)} V`;
+      document.getElementById('out-pv-req-kwh').textContent = `Req: ${totalPvReqKwh.toFixed(1)} kWh/d`;
+      const mpptBadge = document.getElementById('badge-mppt-status');
+      mpptBadge.textContent = mpptPass ? 'MPPT PASS' : 'MPPT WARN';
+      mpptBadge.className = mpptPass ? 'px-2.5 py-1 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-700' : 'px-2.5 py-1 text-[10px] font-bold rounded-full bg-red-100 text-red-700';
+
+      // Roof Area, Dimensions (ft) & Weight Quick Check
+      const pLenM = (state.pvLenMm || 2382) / 1000;
+      const pWidM = (state.pvWidMm || 1134) / 1000;
+      const pKg = state.pvKg || 32.5;
+      const mToFt = 3.28084;
+      const singleNetM2 = pLenM * pWidM;
+      const netAreaM2 = singleNetM2 * totalPanels;
+      const netAreaSqFt = netAreaM2 * 10.7639;
+      const grossAreaM2 = netAreaM2 * (1 + (state.roofMargin / 100));
+      const grossAreaSqFt = grossAreaM2 * 10.7639;
+
+      const autoRows = Math.max(1, Math.round(Math.sqrt(totalPanels / 2)));
+      const rows = state.roofRows > 0 ? Math.min(state.roofRows, totalPanels) : autoRows;
+      const cols = Math.ceil(totalPanels / rows);
+      const cellW = state.roofOrientation === 'portrait' ? pWidM : pLenM;
+      const cellH = state.roofOrientation === 'portrait' ? pLenM : pWidM;
+      const arrayLenFt = (cols * cellW + (cols - 1) * 0.02) * mToFt;
+      const arrayWidFt = (rows * cellH + (rows - 1) * 0.05) * mToFt;
+
+      const panelsWeightKg = totalPanels * pKg;
+      const mountingWeightKg = panelsWeightKg * 0.15;
+      const totalRoofKg = panelsWeightKg + mountingWeightKg;
+      const distKgM2 = netAreaM2 > 0 ? (totalRoofKg / netAreaM2) : 0;
+      const distPsf = distKgM2 * 0.204816;
+
+      document.getElementById('val-roof-margin').textContent = `${state.roofMargin}%`;
+      document.getElementById('roof-single-mm').textContent = `${state.pvLenMm}×${state.pvWidMm} mm`;
+      document.getElementById('roof-single-ft').textContent = `${(pLenM * mToFt).toFixed(2)}×${(pWidM * mToFt).toFixed(2)} ft | ${pKg}kg`;
+      document.getElementById('roof-footprint-ft').textContent = `${arrayLenFt.toFixed(1)} ft × ${arrayWidFt.toFixed(1)} ft`;
+      document.getElementById('roof-layout-desc').textContent = `${rows} Row${rows > 1 ? 's' : ''} × ${cols} Cols (${state.roofOrientation})`;
+      document.getElementById('roof-gross-sqft').textContent = `${Math.round(grossAreaSqFt).toLocaleString()} sq-ft`;
+      document.getElementById('roof-gross-sqm').textContent = `${grossAreaM2.toFixed(1)} m² (Net: ${netAreaM2.toFixed(1)} m²)`;
+      document.getElementById('roof-total-kg').textContent = `${Math.round(totalRoofKg).toLocaleString()} kg`;
+      document.getElementById('roof-dist-load').textContent = `${distKgM2.toFixed(1)} kg/m² (${distPsf.toFixed(1)} psf)`;
+      const roofBadge = document.getElementById('roof-safety-badge');
+      if (distKgM2 <= 20) {
+        roofBadge.textContent = '< 20 kg/m² — Safe Metal/RC Roof';
+        roofBadge.className = 'px-2.5 py-1 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-700';
+      } else {
+        roofBadge.textContent = `${distKgM2.toFixed(1)} kg/m² — Check Purlin Strength`;
+        roofBadge.className = 'px-2.5 py-1 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800';
+      }
+      document.getElementById('prop-sum-roof').textContent = `${arrayLenFt.toFixed(1)}×${arrayWidFt.toFixed(1)} ft | ${Math.round(totalRoofKg)} kg`;
+
+      // Cables & Protection (IEC 60364-7-712)
+      const rho = 0.0175;
+      const pvDesignI = (state.pvIsc * 1.25) / state.tempDerate;
+      let pvCable = PV_CABLES[0], pvVd = 0;
+      for (const c of PV_CABLES) {
+        pvVd = ((2 * state.lenPv * state.pvImp * rho) / c.size / Math.max(stringVmp, 1)) * 100;
+        pvCable = c;
+        if (c.amp >= pvDesignI && pvVd <= 2.0) break;
+      }
+
+      const battMaxI = isOnGrid ? 0 : (recInvKw * 1000) / (state.batteryVoltage * effFrac);
+      let battCable = BATT_CABLES[0], battVd = 0;
+      for (const c of BATT_CABLES) {
+        battVd = isOnGrid ? 0 : ((2 * state.lenBatt * battMaxI * rho) / c.size / state.batteryVoltage) * 100;
+        battCable = c;
+        if (c.amp >= (battMaxI / state.tempDerate) && battVd <= 2.0) break;
+      }
+
+      const is3P = state.projectType === 'commercial';
+      const acMaxI = is3P ? (recInvKw * 1000) / (Math.sqrt(3) * 400 * 0.95) : (recInvKw * 1000) / (230 * 0.95);
+      const acDesignI = (acMaxI * 1.25) / state.tempDerate;
+      let acCable = AC_CABLES[0], acVd = 0;
+      for (const c of AC_CABLES) {
+        acVd = (((is3P ? Math.sqrt(3) : 2) * state.lenAc * acMaxI * rho) / c.size / (is3P ? 400 : 230)) * 100;
+        acCable = c;
+        if (c.amp >= acDesignI && acVd <= 3.0) break;
+      }
+
+      const gpvFuse = Math.ceil((state.pvIsc * 1.56) / 5) * 5;
+      const dcSpdV = stringVocCold > 600 ? '1000V DC' : '600V DC';
+      const dcIsoA = Math.max(32, Math.ceil(pvDesignI / 10) * 10);
+      const battMccb = [125, 160, 200, 250, 300, 400].find(a => a >= battMaxI * 1.25) || 250;
+      const acMcb = [16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160].find(a => a >= acMaxI * 1.25) || 160;
+      const poles = is3P ? '4P' : '2P';
+      const acSpdV = is3P ? '440V 4P' : '275V 2P';
+      const peSize = Math.max(6, Math.min(16, acCable.size));
+      const hasGen = state.systemMode === 'hybrid_gen' || state.systemMode === 'offgrid_gen';
+
+      const badge = (ok, lim) => ok
+        ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-700">PASS (&lt;${lim}%)</span>`
+        : `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800">WARN</span>`;
+
+      document.getElementById('cable-table-body').innerHTML = `
+        <tr><td class="py-2.5 px-4 font-bold">PV String DC (${numStrings} Str)</td><td class="py-2.5 px-4">${pvDesignI.toFixed(1)} A</td><td class="py-2.5 px-4 font-bold text-amber-700">${pvCable.size} mm² PV1-F Solar DC</td><td class="py-2.5 px-4">${pvVd.toFixed(2)}%</td><td class="py-2.5 px-4 text-center">${badge(pvVd <= 2.0, 2.0)}</td></tr>
+        ${!isOnGrid ? `<tr><td class="py-2.5 px-4 font-bold">Battery Bank DC</td><td class="py-2.5 px-4">${battMaxI.toFixed(1)} A</td><td class="py-2.5 px-4 font-bold text-emerald-700">${battCable.label}</td><td class="py-2.5 px-4">${battVd.toFixed(2)}%</td><td class="py-2.5 px-4 text-center">${badge(battVd <= 2.0, 2.0)}</td></tr>` : ''}
+        <tr><td class="py-2.5 px-4 font-bold">AC Grid &amp; Output (${is3P ? '3P' : '1P'})</td><td class="py-2.5 px-4">${acDesignI.toFixed(1)} A</td><td class="py-2.5 px-4 font-bold text-indigo-700">${acCable.size} mm² ${is3P ? '5C' : '3C'} NYY/XLPE Cu</td><td class="py-2.5 px-4">${acVd.toFixed(2)}%</td><td class="py-2.5 px-4 text-center">${badge(acVd <= 3.0, 3.0)}</td></tr>
+        <tr><td class="py-2.5 px-4 font-bold">Earthing (PE)</td><td class="py-2.5 px-4">Fault PE</td><td class="py-2.5 px-4 font-bold text-emerald-700">${peSize} mm² Green/Yellow Cu (&lt;5Ω)</td><td class="py-2.5 px-4">—</td><td class="py-2.5 px-4 text-center"><span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-700">IEC PASS</span></td></tr>
+      `;
+
+      document.getElementById('protection-table-body').innerHTML = `
+        <tr><td class="py-2.5 px-4 font-bold">PV gPV Fuse</td><td class="py-2.5 px-4 font-semibold text-amber-800">${gpvFuse}A / 1000V DC (×${numStrings * 2})</td><td class="py-2.5 px-4 text-slate-500">String Overcurrent Protection</td></tr>
+        <tr><td class="py-2.5 px-4 font-bold">PV DC Switch-Disconnector</td><td class="py-2.5 px-4 font-semibold text-amber-800">${dcIsoA}A / 1000V DC (${numStrings}×2P)</td><td class="py-2.5 px-4 text-slate-500">Safe PV Isolation for Maintenance</td></tr>
+        <tr><td class="py-2.5 px-4 font-bold">PV DC SPD</td><td class="py-2.5 px-4 font-semibold text-amber-800">Type II ${dcSpdV} (20/40kA)</td><td class="py-2.5 px-4 text-slate-500">DC Lightning &amp; Surge Protection</td></tr>
+        ${!isOnGrid ? `<tr><td class="py-2.5 px-4 font-bold">Battery DC MCCB</td><td class="py-2.5 px-4 font-semibold text-emerald-800">${battMccb}A / 250V DC 2P</td><td class="py-2.5 px-4 text-slate-500">Battery Short-Circuit &amp; Isolation</td></tr>` : ''}
+        <tr><td class="py-2.5 px-4 font-bold">AC Grid &amp; Output MCB</td><td class="py-2.5 px-4 font-semibold text-indigo-800">${poles} ${acMcb}A Curve-C (6kA/10kA)</td><td class="py-2.5 px-4 text-slate-500">AC Feeder Overload &amp; Short-Circuit</td></tr>
+        <tr><td class="py-2.5 px-4 font-bold">AC RCCB (Earth Leakage)</td><td class="py-2.5 px-4 font-semibold text-indigo-800">${poles} ${acMcb}A 30mA Type-A</td><td class="py-2.5 px-4 text-slate-500">Personnel Shock Protection</td></tr>
+        <tr><td class="py-2.5 px-4 font-bold">AC SPD</td><td class="py-2.5 px-4 font-semibold text-indigo-800">Type II ${acSpdV} (20/40kA)</td><td class="py-2.5 px-4 text-slate-500">AC Grid Surge Protection</td></tr>
+        ${(state.includeGridSolarAts && state.systemMode !== 'offgrid_gen') ? `<tr><td class="py-2.5 px-4 font-bold">Grid / Solar ATS</td><td class="py-2.5 px-4 font-semibold text-amber-800">${poles} ${acMcb}A Motorized Changeover</td><td class="py-2.5 px-4 text-slate-500">Automatic Bypass &amp; Source Transfer</td></tr>` : ''}
+      `;
+
+      // BOQ Items & Pricing
+      const estDailyYield = pvKwp * state.psh * state.derating;
+      const boqItems = [
+        { key: 'panel', desc: `${state.pvName} Solar PV Module (${state.pvWatts}Wp)`, qty: totalPanels, unit: 'Pcs' },
+        { key: 'inverter', desc: `${recInvKw} kW ${is3P ? '3-Phase 400V' : '1-Phase 230V'} ${isOnGrid ? 'Grid-Tie' : 'Hybrid'} Inverter`, qty: 1, unit: 'Unit' },
+        ...(!isOnGrid ? [{ key: 'battery', desc: `${state.batteryModuleLabel} LiFePO4 Battery Module (${state.batteryUnitKwh} kWh)`, qty: battUnits, unit: 'Unit' }] : []),
+        { key: 'mounting', desc: `Aluminum Roof Mounting Structure (${Math.round(grossAreaSqFt)} sq-ft / ${Math.round(totalRoofKg)} kg)`, qty: 1, unit: 'Lot' },
+        { key: 'protection', desc: `AC/DC Combiner Box, gPV Fuses, DC/AC SPD, MCB, RCCB & Earthing`, qty: 1, unit: 'Lot' },
+        ...((state.includeGridSolarAts && state.systemMode !== 'offgrid_gen') ? [{ key: 'ats', desc: `Motorized Grid / Solar ATS Changeover (${poles} ${acMcb}A)`, qty: 1, unit: 'Set' }] : []),
+        { key: 'cabling', desc: `PV1-F DC (${pvCable.size}mm²), Battery (${battCable.size}mm²) & AC (${acCable.size}mm²) Cabling`, qty: 1, unit: 'Lot' },
+        { key: 'install', desc: `Engineering Installation, Testing, Commissioning & Handover`, qty: 1, unit: 'Lot' }
+      ];
+
+      let subtotalAll = 0;
+      if (renderBoqInputs) {
+        const stdRows = boqItems.map(it => {
+          const up = state.boqPrices[it.key] || 0;
+          const sub = it.qty * up;
+          subtotalAll += sub;
+          return `
+            <tr>
+              <td class="py-2 px-3 font-semibold text-slate-800">${it.desc}</td>
+              <td class="py-2 px-2 text-center font-bold">${it.qty}</td>
+              <td class="py-2 px-2 text-center text-slate-500">${it.unit}</td>
+              <td class="py-2 px-3 text-right"><input type="number" value="${up}" oninput="updateBoqPrice('${it.key}', this.value)" class="w-28 text-right bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs font-bold"></td>
+              <td id="boq-sub-${it.key}" class="py-2 px-3 text-right font-extrabold text-slate-900">${fmtMoney(sub)}</td>
+              <td class="no-print"></td>
+            </tr>`;
+        }).join('');
+        const custRows = (state.customBoqItems || []).map(it => {
+          const sub = (it.qty || 0) * (it.price || 0);
+          subtotalAll += sub;
+          return `
+            <tr class="bg-amber-50/30">
+              <td class="py-2 px-3"><input type="text" value="${it.desc}" oninput="updateCustomBoq(${it.id}, 'desc', this.value)" class="w-full bg-white border border-slate-200 rounded px-2 py-1 text-xs font-semibold"></td>
+              <td class="py-2 px-2"><input type="number" min="1" value="${it.qty}" oninput="updateCustomBoq(${it.id}, 'qty', this.value)" class="w-14 text-center bg-white border border-slate-200 rounded px-1 py-1 text-xs font-bold"></td>
+              <td class="py-2 px-2"><input type="text" value="${it.unit}" oninput="updateCustomBoq(${it.id}, 'unit', this.value)" class="w-14 text-center bg-white border border-slate-200 rounded px-1 py-1 text-xs"></td>
+              <td class="py-2 px-3 text-right"><input type="number" value="${it.price}" oninput="updateCustomBoq(${it.id}, 'price', this.value)" class="w-28 text-right bg-white border border-slate-200 rounded px-2 py-1 text-xs font-bold"></td>
+              <td id="boq-csub-${it.id}" class="py-2 px-3 text-right font-extrabold text-slate-900">${fmtMoney(sub)}</td>
+              <td class="py-2 px-2 text-center no-print"><button onclick="deleteCustomBoq(${it.id})" class="text-slate-400 hover:text-red-600 font-bold">✕</button></td>
+            </tr>`;
+        }).join('');
+        document.getElementById('boq-table-body').innerHTML = stdRows + custRows;
+      } else {
+        boqItems.forEach(it => {
+          const sub = it.qty * (state.boqPrices[it.key] || 0);
+          subtotalAll += sub;
+          const el = document.getElementById(`boq-sub-${it.key}`);
+          if (el) el.textContent = fmtMoney(sub);
+        });
+        (state.customBoqItems || []).forEach(it => {
+          const sub = (it.qty || 0) * (it.price || 0);
+          subtotalAll += sub;
+          const el = document.getElementById(`boq-csub-${it.id}`);
+          if (el) el.textContent = fmtMoney(sub);
+        });
+      }
+      const grandTotal = subtotalAll * (1 - ((state.boqDiscount || 0) / 100));
+      document.getElementById('boq-grand-total').textContent = fmtMoney(grandTotal);
+
+      // Generator Fuel Savings & Hybrid ROI
+      if (state.autoFuelCurve) {
+        const loadKw = Math.max(targetLoadKw, 1.0);
+        const factor = state.fuelType === 'diesel' ? 0.32 : 0.42;
+        state.fuelLhr = +Math.max(0.4, (loadKw * factor) + (state.genKva * 0.04)).toFixed(2);
+        document.getElementById('inp-fuel-lhr').value = state.fuelLhr;
+      }
+
+      const annualGridSavings = estDailyYield * 365 * state.gridTariff;
+      const monthlyFuelLiters = state.genEnabled ? (state.fuelLhr * state.genHrsDay * 30) : 0;
+      const annualFuelLiters = monthlyFuelLiters * 12;
+      const annualFuelSavings = annualFuelLiters * state.fuelPrice;
+      const annualMaintSavings = state.genEnabled ? (state.genMaintMo * 12) : 0;
+      const totalAnnualSavings = annualGridSavings + annualFuelSavings + annualMaintSavings;
+
+      const paybackGridOnly = annualGridSavings > 0 ? (grandTotal / annualGridSavings) : 0;
+      const paybackHybrid = totalAnnualSavings > 0 ? (grandTotal / totalAnnualSavings) : 0;
+      const annualCo2Kg = (estDailyYield * 365 * 0.65) + (annualFuelLiters * (state.fuelType === 'diesel' ? 2.68 : 2.31));
+
+      document.getElementById('sav-fuel-yr').textContent = `${fmtMoney(annualFuelSavings)} / yr`;
+      document.getElementById('sav-fuel-liters').textContent = `${Math.round(monthlyFuelLiters).toLocaleString()} L/mo • ${Math.round(annualFuelLiters).toLocaleString()} L/yr`;
+      document.getElementById('sav-grid-maint').textContent = `${fmtMoney(annualGridSavings + annualMaintSavings)} / yr`;
+      document.getElementById('sav-grid-maint-sub').textContent = `Grid: ${fmtMoney(annualGridSavings)} | Maint: ${fmtMoney(annualMaintSavings)}`;
+      document.getElementById('sav-total-yr').textContent = `${fmtMoney(totalAnnualSavings)} / yr`;
+      document.getElementById('sav-co2-yr').textContent = `CO₂: ${Math.round(annualCo2Kg).toLocaleString()} kg/yr`;
+      document.getElementById('roi-payback-hybrid').textContent = paybackHybrid > 0 ? `${paybackHybrid.toFixed(1)} Yrs` : '—';
+      document.getElementById('roi-payback-grid').textContent = `Grid-Only: ${paybackGridOnly > 0 ? paybackGridOnly.toFixed(1) + ' Yrs' : '—'}`;
+
+      // Top KPIs & Proposal Summary
+      const modeNames = { hybrid: 'Hybrid', hybrid_gen: 'Hybrid + Gen', offgrid_gen: 'Off-Grid + Gen', ongrid: 'On-Grid' };
+      document.getElementById('kpi-inverter').textContent = `${recInvKw} kW`;
+      document.getElementById('kpi-inverter-sub').textContent = `${is3P ? '3P 400V' : '1P 230V'} ${modeNames[state.systemMode]}`;
+      document.getElementById('kpi-pv').textContent = `${pvKwp.toFixed(2)} kWp`;
+      document.getElementById('kpi-pv-sub').textContent = `${totalPanels} pcs × ${state.pvWatts}W`;
+      document.getElementById('kpi-battery').textContent = isOnGrid ? '0 kWh' : `${installedBattKwh.toFixed(2)} kWh`;
+      document.getElementById('kpi-battery-sub').textContent = isOnGrid ? 'Grid-Tie Mode' : `${battUnits} Unit${battUnits > 1 ? 's' : ''} (${state.batteryVoltage}V)`;
+      document.getElementById('kpi-energy').textContent = `${(dayKwh + allNightKwh).toFixed(1)} kWh`;
+      document.getElementById('kpi-savings-badge').textContent = `Save: ${fmtMoney(totalAnnualSavings)}/yr`;
+
+      document.getElementById('prop-sum-type').textContent = `${is3P ? '3P 400V' : '1P 230V'} ${modeNames[state.systemMode]}`;
+      document.getElementById('prop-sum-pv').textContent = `${pvKwp.toFixed(2)} kWp / ${recInvKw} kW`;
+      document.getElementById('prop-sum-inv-batt').textContent = isOnGrid ? 'None (On-Grid)' : `${installedBattKwh.toFixed(2)} kWh (${battUnits}U)`;
+      document.getElementById('prop-sum-roi').textContent = paybackHybrid > 0 ? `${paybackHybrid.toFixed(1)} Yrs` : '—';
+
+      calc = {
+        recInvKw, is3P, isOnGrid, hasGen, numStrings, panelsPerString, totalPanels, pvKwp, stringVocCold, stringVmp,
+        battUnits, installedBattKwh, pvCable, battCable, acCable, peSize,
+        gpvFuse, dcSpdV, dcIsoA, battMccb, acMcb, poles, acSpdV, essNightKw, dayKwh, targetLoadKw
+      };
+
+      update24hChart(pvKwp, dayKwh, targetLoadKw, installedBattKwh);
+      updateFuelRoiChart(annualGridSavings, annualFuelSavings, annualMaintSavings);
+      renderSld();
+      autoSaveActiveState();
+    }
+
+    // =========================================================================
+    // CHART.JS: 24-HOUR GENERATION VS LOAD & FUEL ROI
+    // =========================================================================
+    function update24hChart(pvKwp, dayKwh, nightLoadKw, installedBattKwh) {
+      if (typeof Chart === 'undefined') return;
+      const ctx = document.getElementById('chart-24h');
+      if (!ctx) return;
+      const labels = Array.from({ length: 24 }, (_, i) => `${i}:00`);
+      const curve = [0,0,0,0,0,0, 0.05,0.22,0.48,0.75,0.92,1.0, 1.0,0.92,0.75,0.48,0.20,0.05, 0,0,0,0,0,0];
+      const pvData = curve.map(f => +(pvKwp * state.derating * f).toFixed(2));
+      const avgDayKw = dayKwh / 10;
+      const loadData = pvData.map((_, h) => (h >= 7 && h <= 16) ? +avgDayKw.toFixed(2) : +nightLoadKw.toFixed(2));
+
+      if (chart24h) chart24h.destroy();
+      chart24h = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Solar Gen (kW)', data: pvData, borderColor: '#F59E0B', backgroundColor: 'rgba(245,158,11,0.2)', fill: true, tension: 0.35, pointRadius: 0 },
+            { label: 'Load (kW)', data: loadData, borderColor: '#0F172A', borderDash: [5, 3], tension: 0.2, pointRadius: 0 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { font: { size: 10, weight: 'bold' } } } },
+          scales: { y: { beginAtZero: true, title: { display: true, text: 'kW', font: { size: 10 } } }, x: { ticks: { maxTicksLimit: 8, font: { size: 10 } } } }
+        }
+      });
+    }
+
+    function updateFuelRoiChart(gridSav, fuelSav, maintSav) {
+      if (typeof Chart === 'undefined') return;
+      const ctx = document.getElementById('chart-fuel-roi');
+      if (!ctx) return;
+      if (chartFuelRoi) chartFuelRoi.destroy();
+      chartFuelRoi = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Grid Bill Saved', 'Gen Fuel Saved', 'Gen Maint. Saved', 'Total Annual Savings'],
+          datasets: [{
+            label: `Annual Savings (${state.currency})`,
+            data: [Math.round(gridSav), Math.round(fuelSav), Math.round(maintSav), Math.round(gridSav + fuelSav + maintSav)],
+            backgroundColor: ['#3B82F6', '#F59E0B', '#64748B', '#10B981'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    }
+
+    // =========================================================================
+    // TAB 4: AUTHENTIC IEC 60617 SINGLE-LINE DIAGRAM (SLD) GENERATOR
+    // =========================================================================
+    function setSldStyle(style) {
+      state.sldStyle = style;
+      document.getElementById('btn-style-iec').className = style === 'iec' ? 'px-3 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm' : 'px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-500';
+      document.getElementById('btn-style-block').className = style === 'block' ? 'px-3 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm' : 'px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-500';
+      renderSld();
+    }
+
+    function setSldTheme(theme) { state.sldTheme = theme; renderSld(); }
+    function toggleGridSolarAts(checked) { state.includeGridSolarAts = checked; recalculateAll(); }
+    function toggleSldLegend(checked) { state.includeSldLegend = checked; renderSld(); }
+
+    function zoomSld(delta) {
+      state.sldZoom = Math.max(0.6, Math.min(1.6, +(state.sldZoom + delta).toFixed(2)));
+      document.getElementById('sld-zoom-label').textContent = `${Math.round(state.sldZoom * 100)}%`;
+      document.getElementById('sld-zoom-wrapper').style.transform = `scale(${state.sldZoom})`;
+    }
+    function resetSldZoom() {
+      state.sldZoom = 1.0;
+      document.getElementById('sld-zoom-label').textContent = '100%';
+      document.getElementById('sld-zoom-wrapper').style.transform = 'scale(1)';
+    }
+
+    function getThemePalette(forceWhite = false) {
+      const t = forceWhite ? 'white' : state.sldTheme;
+      if (t === 'blueprint') {
+        return { bg: '#0A2E5C', grid: '#14427A', border: '#E0F2FE', txt: '#FFFFFF', sub: '#BAE6FD', box: '#0D386E', dc: '#FDE047', ac: '#38BDF8', load: '#A5F3FC', gen: '#FCA5A5', pe: '#4ADE80' };
+      }
+      if (t === 'dark') {
+        return { bg: '#0B1220', grid: '#1E293B', border: '#475569', txt: '#F8FAFC', sub: '#94A3B8', box: '#111C33', dc: '#EF4444', ac: '#F59E0B', load: '#38BDF8', gen: '#FB7185', pe: '#10B981' };
+      }
+      return { bg: '#FFFFFF', grid: '#F1F5F9', border: '#0F172A', txt: '#0F172A', sub: '#475569', box: '#F8FAFC', dc: '#DC2626', ac: '#D97706', load: '#2563EB', gen: '#E11D48', pe: '#16A34A' };
+    }
+
+    // Helper: IEC 60617 Earth Symbol
+    function iecEarth(x, y, col) {
+      return `
+        <line x1="${x}" y1="${y}" x2="${x}" y2="${y + 12}" stroke="${col}" stroke-width="1.8"/>
+        <line x1="${x - 10}" y1="${y + 12}" x2="${x + 10}" y2="${y + 12}" stroke="${col}" stroke-width="2"/>
+        <line x1="${x - 6}" y1="${y + 16}" x2="${x + 6}" y2="${y + 16}" stroke="${col}" stroke-width="1.6"/>
+        <line x1="${x - 2.5}" y1="${y + 20}" x2="${x + 2.5}" y2="${y + 20}" stroke="${col}" stroke-width="1.4"/>
+      `;
+    }
+
+    // Helper: IEC 60617 Conductor Slash Count
+    function iecSlash(x, y, count, col) {
+      return `
+        <line x1="${x - 5}" y1="${y + 7}" x2="${x + 5}" y2="${y - 7}" stroke="${col}" stroke-width="1.6"/>
+        <text x="${x + 7}" y="${y - 6}" font-size="10" font-weight="bold" fill="${col}" font-family="Arial, Helvetica, sans-serif">${count}</text>
+      `;
+    }
+
+    // Helper: IEC 60617 Circuit Breaker (MCB/MCCB) Horizontal
+    function iecBreakerH(x, y, col, labelTop, labelBot) {
+      return `
+        <line x1="${x - 22}" y1="${y}" x2="${x - 12}" y2="${y}" stroke="${col}" stroke-width="2.2"/>
+        <line x1="${x - 12}" y1="${y}" x2="${x + 12}" y2="${y - 12}" stroke="${col}" stroke-width="2.2"/>
+        <line x1="${x + 12}" y1="${y}" x2="${x + 22}" y2="${y}" stroke="${col}" stroke-width="2.2"/>
+        <!-- IEC 60617 Breaker 'x' mark -->
+        <line x1="${x - 15}" y1="${y - 3}" x2="${x - 9}" y2="${y + 3}" stroke="${col}" stroke-width="1.6"/>
+        <line x1="${x - 9}" y1="${y - 3}" x2="${x - 15}" y2="${y + 3}" stroke="${col}" stroke-width="1.6"/>
+        <circle cx="${x + 12}" cy="${y}" r="2.2" fill="${col}"/>
+        <text x="${x}" y="${y - 18}" text-anchor="middle" font-size="10" font-weight="bold" fill="${col}" font-family="Arial, Helvetica, sans-serif">${labelTop}</text>
+        ${labelBot ? `<text x="${x}" y="${y + 16}" text-anchor="middle" font-size="9" fill="${col}" font-family="Arial, Helvetica, sans-serif">${labelBot}</text>` : ''}
+      `;
+    }
+
+    function buildSldSvg(forceWhite = false) {
+      const p = getThemePalette(forceWhite);
+      const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const clientName = esc(state.projectMeta?.clientName || 'Client Project');
+      const projectName = esc(state.projectMeta?.projectName || 'Solar PV System');
+      const companyName = esc(branding?.company || 'SolarPro Studio');
+      const phaseTxt = calc.is3P ? '3~ 400V 50Hz' : '1~ 230V 50Hz';
+      const acCond = calc.is3P ? '5' : '3';
+      const isHybrid = state.systemMode !== 'offgrid_gen';
+      const hasGen = calc.hasGen;
+      const hasAts = state.includeGridSolarAts && isHybrid;
+      const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
+      // Explicit numeric width/height (1600 x 1000) & safe fonts ONLY (Arial / Courier New) for clean Canvas PNG/PDF export
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+        <defs>
+          <pattern id="cadGrid" width="25" height="25" patternUnits="userSpaceOnUse">
+            <path d="M 25 0 L 0 0 0 25" fill="none" stroke="${p.grid}" stroke-width="1"/>
+          </pattern>
+        </defs>
+
+        <!-- Solid Background & CAD Border -->
+        <rect x="0" y="0" width="1600" height="1000" fill="${p.bg}"/>
+        <rect x="0" y="0" width="1600" height="1000" fill="url(#cadGrid)"/>
+        <rect x="16" y="16" width="1568" height="968" fill="none" stroke="${p.border}" stroke-width="2.5"/>
+        <rect x="22" y="22" width="1556" height="956" fill="none" stroke="${p.border}" stroke-width="0.8"/>
+
+        <!-- Sheet Header -->
+        <text x="42" y="54" font-size="18" font-weight="bold" fill="${p.txt}" font-family="Arial, Helvetica, sans-serif">SINGLE-LINE ELECTRICAL SCHEMATIC DIAGRAM (SLD) — ${state.sldStyle === 'iec' ? 'IEC 60617 STANDARD' : 'BLOCK DIAGRAM'}</text>
+        <text x="42" y="74" font-size="12" fill="${p.sub}" font-family="Courier New, monospace">COMPLIANCE: IEC 60617 &amp; IEC 60364-7-712 | ${phaseTxt} | ${calc.pvKwp.toFixed(2)} kWp PV | ${calc.recInvKw} kW INVERTER${hasAts ? ' | GRID/SOLAR ATS ENABLED' : ''}</text>
+
+        <!-- =============================================================== -->
+        <!-- 1. PV SOLAR ARRAY (IEC 60617)                                   -->
+        <!-- =============================================================== -->
+        <g transform="translate(50, 175)">
+          <rect x="0" y="0" width="210" height="175" rx="${state.sldStyle === 'iec' ? '2' : '12'}" fill="${p.box}" stroke="${p.ac}" stroke-width="2"/>
+          <text x="105" y="22" text-anchor="middle" font-size="12" font-weight="bold" fill="${p.ac}" font-family="Arial, Helvetica, sans-serif">PV SOLAR ARRAY</text>
+          <!-- IEC 60617 PV Generator Symbol -->
+          <rect x="65" y="38" width="80" height="62" fill="none" stroke="${p.txt}" stroke-width="2"/>
+          <line x1="65" y1="100" x2="145" y2="38" stroke="${p.txt}" stroke-width="1.8"/>
+          <text x="74" y="56" font-size="13" font-weight="bold" fill="${p.txt}" font-family="Arial, Helvetica, sans-serif">+</text>
+          <text x="128" y="92" font-size="14" font-weight="bold" fill="${p.txt}" font-family="Arial, Helvetica, sans-serif">-</text>
+          <!-- Incoming solar radiation arrows -->
+          <line x1="42" y1="42" x2="60" y2="54" stroke="${p.ac}" stroke-width="1.8"/>
+          <polygon points="60,54 52,53 56,47" fill="${p.ac}"/>
+          <line x1="42" y1="60" x2="60" y2="72" stroke="${p.ac}" stroke-width="1.8"/>
+          <polygon points="60,72 52,71 56,65" fill="${p.ac}"/>
+
+          <text x="105" y="122" text-anchor="middle" font-size="12" font-weight="bold" fill="${p.txt}" font-family="Arial, Helvetica, sans-serif">${calc.numStrings} Str x ${calc.panelsPerString}S = ${calc.totalPanels} x ${state.pvWatts}Wp</text>
+          <text x="105" y="140" text-anchor="middle" font-size="11" font-weight="bold" fill="${p.ac}" font-family="Arial, Helvetica, sans-serif">${calc.pvKwp.toFixed(2)} kWp (${state.pvName})</text>
+          <text x="105" y="158" text-anchor="middle" font-size="10" fill="${p.sub}" font-family="Courier New, monospace">Voc(10C):${calc.stringVocCold.toFixed(0)}V Vmp:${calc.stringVmp.toFixed(0)}V</text>
+        </g>
+
+        <!-- DC Cable: PV -> Combiner -->
+        <line x1="260" y1="262" x2="345" y2="262" stroke="${p.dc}" stroke-width="2.8"/>
+        ${iecSlash(298, 262, '2', p.dc)}
+        <text x="302" y="282" text-anchor="middle" font-size="10" font-weight="bold" fill="${p.dc}" font-family="Arial, Helvetica, sans-serif">${calc.pvCable.size}mm2 PV1-F</text>
+
+        <!-- =============================================================== -->
+        <!-- 2. DC COMBINER BOX: gPV FUSE + DC ISOLATOR + DC SPD (IEC 60617) -->
+        <!-- =============================================================== -->
+        <g transform="translate(345, 165)">
+          <rect x="0" y="0" width="235" height="215" rx="4" fill="${p.box}" stroke="${p.dc}" stroke-width="1.8" stroke-dasharray="6 4"/>
+          <text x="117" y="20" text-anchor="middle" font-size="11" font-weight="bold" fill="${p.dc}" font-family="Arial, Helvetica, sans-serif">DC COMBINER &amp; PROTECTION</text>
+
+          <!-- Main DC Bus inside box -->
+          <line x1="0" y1="97" x2="235" y2="97" stroke="${p.dc}" stroke-width="2.5"/>
+
+          <!-- IEC 60617 gPV Fuse (rectangle with line passing straight through) -->
+          <rect x="30" y="87" width="44" height="20" fill="${p.box}" stroke="${p.txt}" stroke-width="2"/>
+          <line x1="22" y1="97" x2="82" y2="97" stroke="${p.dc}" stroke-width="2"/>
+          <text x="52" y="77" text-anchor="middle" font-size="10" font-weight="bold" fill="${p.txt}" font-family="Arial, Helvetica, sans-serif">${calc.gpvFuse}A gPV</text>
+          <text x="52" y="122" text-anchor="middle" font-size="9" fill="${p.sub}" font-family="Arial, Helvetica, sans-serif">Fuse (1000V)</text>
+
+          <!-- IEC 60617 Switch-Disconnector / Isolator -->
+          <rect x="115" y="80" width="58" height="34" fill="${p.box}"/>
+          <line x1="115" y1="97" x2="128" y2="97" stroke="${p.dc}" stroke-width="2.2"/>
+          <line x1="128" y1="97" x2="156" y2="83" stroke="${p.txt}" stroke-width="2.2"/>
+          <line x1="156" y1="91" x2="156" y2="103" stroke="${p.txt}" stroke-width="2.2"/>
+          <line x1="156" y1="97" x2="173" y2="97" stroke="${p.dc}" stroke-width="2.2"/>
+          <circle cx="128" cy="97" r="2.5" fill="${p.txt}"/>
+          <text x="144" y="73" text-anchor="middle" font-size="10" font-weight="bold" fill="${p.txt}" font-family="Arial, Helvetica, sans-serif">${calc.dcIsoA}A DC Iso</text>
+
+          <!-- IEC 60617 DC SPD Branch -->
+          <line x1="198" y1="97" x2="198" y2="140" stroke="${p.dc}" stroke-width="1.8"/>
+          <rect x="182" y="140" width="32" height="42" fill="${p.box}" stroke="${p.ac}" stroke-width="2"/>
+          <line x1="190" y1="152" x2="206" y2="168" stroke="${p.ac}" stroke-width="2"/>
+          <polygon points="206,168 198,167 204,160" fill="${p.ac}"/>
+          <text x="172" y="160" text-anchor="end" font-size="10" font-weight="bold" fill="${p.ac}" font-family="Arial, Helvetica, sans-serif">DC SPD</text>
+          <text x="172" y="173" text-anchor="end" font-size="9" fill="${p.sub}" font-family="Arial, Helvetica, sans-serif">T2 ${calc.dcSpdV}</text>
+          <line x1="198" y1="182" x2="198" y2="215" stroke="${p.pe}" stroke-width="1.8" stroke-dasharray="4 3"/>
+        </g>
+
+        <!-- DC Cable: Combiner -> Inverter -->
+        <line x1="580" y1="262" x2="650" y2="262" stroke="${p.dc}" stroke-width="2.8"/>
+        <text x="615" y="252" text-anchor="middle" font-size="10" font-weight="bold" fill="${p.dc}" font-family="Arial, Helvetica, sans-serif">MPPT IN</text>
+
+        <!-- =============================================================== -->
+        <!-- 3. HYBRID / BIDIRECTIONAL INVERTER (IEC 60617)                  -->
+        <!-- =============================================================== -->
+        <g transform="translate(650, 170)">
+          <rect x="0" y="0" width="190" height="190" rx="${state.sldStyle === 'iec' ? '2' : '14'}" fill="${p.box}" stroke="${p.txt}" stroke-width="2.5"/>
+          <!-- Diagonal Converter Line -->
+          <line x1="0" y1="190" x2="190" y2="0" stroke="${p.sub}" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <!-- DC symbol upper-left -->
+          <line x1="20" y1="26" x2="48" y2="26" stroke="${p.dc}" stroke-width="2.5"/>
+          <line x1="20" y1="34" x2="48" y2="34" stroke="${p.dc}" stroke-width="2" stroke-dasharray="6 4"/>
+          <text x="20" y="54" font-size="11" font-weight="bold" fill="${p.dc}" font-family="Arial, Helvetica, sans-serif">DC</text>
+          <!-- AC symbol lower-right -->
+          <path d="M 140 155 Q 148 142 156 155 T 172 155" fill="none" stroke="${p.load}" stroke-width="2.5"/>
+          <text x="145" y="176" font-size="11" font-weight="bold" fill="${p.load}" font-family="Arial, Helvetica, sans-serif">AC</text>
+
+          <!-- Center Spec Box -->
+          <rect x="24" y="62" width="142" height="68" rx="4" fill="${p.bg}" stroke="${p.ac}" stroke-width="1.8"/>
+          <text x="95" y="82" text-anchor="middle" font-size="11" font-weight="bold" fill="${p.ac}" font-family="Arial, Helvetica, sans-serif">${calc.isOnGrid ? 'GRID-TIE INVERTER' : 'HYBRID INVERTER'}</text>
+          <text x="95" y="103" text-anchor="middle" font-size="18" font-weight="bold" fill="${p.txt}" font-family="Arial, Helvetica, sans-serif">${calc.recInvKw} kW</text>
+          <text x="95" y="121" text-anchor="middle" font-size="10" fill="${p.sub}" font-family="Arial, Helvetica, sans-serif">${phaseTxt}</text>
+        </g>
+
+        <!-- =============================================================== -->
+        <!-- 4. BATTERY BANK (IEC 60617 MULTI-CELL SYMBOL)                   -->
+        <!-- =============================================================== -->
+        ${!calc.isOnGrid ? `
+        <line x1="745" y1="360" x2="745" y2="495" stroke="${p.dc}" stroke-width="3"/>
+        <!-- Battery DC MCCB (Vertical) -->
+        <rect x="680" y="400" width="130" height="46" rx="3" fill="${p.box}" stroke="${p.dc}" stroke-width="1.8"/>
+        <text x="745" y="419" text-anchor="middle" font-size="10" font-weight="bold" fill="${p.dc}" font-family="Arial, Helvetica, sans-serif">BATT MCCB ${calc.battMccb}A</text>
+        <text x="745" y="435" text-anchor="middle" font-size="9" fill="${p.sub}" font-family="Arial, Helvetica, sans-serif">${calc.battCable.label}</text>
+
+        <g transform="translate(635, 495)">
+          <rect x="0" y="0" width="220" height="125" rx="${state.sldStyle === 'iec' ? '2' : '12'}" fill="${p.box}" stroke="${p.pe}" stroke-width="2"/>
+          <text x="110" y="20" text-anchor="middle" font-size="11" font-weight="bold" fill="${p.pe}" font-family="Arial, Helvetica, sans-serif">LiFePO4 BATTERY BANK</text>
+          <!-- IEC 60617 Battery Plates -->
+          <line x1="60" y1="45" x2="90" y2="45" stroke="${p.txt}" stroke-width="2"/>
+          <line x1="90" y1="30" x2="90" y2="60" stroke="${p.txt}" stroke-width="2"/>
+          <line x1="100" y1="37" x2="100" y2="53" stroke="${p.txt}" stroke-width="4.5"/>
+          <line x1="112" y1="30" x2="112" y2="60" stroke="${p.txt}" stroke-width="2"/>
+          <line x1="122" y1="37" x2="122" y2="53" stroke="${p.txt}" stroke-width="4.5"/>
+          <line x1="122" y1="45" x2="155" y2="45" stroke="${p.txt}" stroke-width="2"/>
+          <text x="78" y="38" font-size="10" font-weight="bold" fill="${p.dc}" font-family="Arial, Helvetica, sans-serif">+</text>
+          <text x="132" y="38" font-size="10" font-weight="bold" fill="${p.txt}" font-family="Arial, Helvetica, sans-serif">-</text>
+          <text x="110" y="82" text-anchor="middle" font-size="13" font-weight="bold" fill="${p.txt}" font-family="Arial, Helvetica, sans-serif">${calc.installedBattKwh.toFixed(2)} kWh (${calc.battUnits}U)</text>
+          <text x="110" y="100" text-anchor="middle" font-size="10" fill="${p.sub}" font-family="Arial, Helvetica, sans-serif">${state.batteryModuleLabel} | DoD ${state.dod}%</text>
+        </g>
+        ` : ''}
+
+        <!-- =============================================================== -->
+        <!-- 5. UTILITY GRID & kWh METER (TOP RIGHT, IF HYBRID/ONGRID)       -->
+        <!-- =============================================================== -->
+        ${isHybrid ? `
+        <line x1="840" y1="205" x2="1320" y2="205" stroke="${p.ac}" stroke-width="2.6"/>
+        ${iecBreakerH(940, 205, p.ac, `GRID MCB ${calc.poles} ${calc.acMcb}A`, `${calc.acCable.size}mm2`)}
+        ${iecSlash(1040, 205, acCond, p.ac)}
+
+        <!-- AC SPD on Grid Bus -->
+        <line x1="1085" y1="205" x2="1085" y2="245" stroke="${p.ac}" stroke-width="1.8"/>
+        <rect x="1071" y="245" width="28" height="34" fill="${p.box}" stroke="${p.ac}" stroke-width="1.8"/>
+        <line x1="1078" y1="254" x2="1092" y2="268" stroke="${p.ac}" stroke-width="1.8"/>
+        <text x="1106" y="260" font-size="9" font-weight="bold" fill="${p.ac}" font-family="Arial, Helvetica, sans-serif">AC SPD</text>
+        <text x="1106" y="272" font-size="8" fill="${p.sub}" font-family="Arial, Helvetica, sans-serif">${calc.acSpdV}</text>
+        <line x1="1085" y1="279" x2="1085" y2="670" stroke="${p.pe}" stroke-width="1.6" stroke-dasharray="4 3"/>
+
+        <!-- kWh Meter Box -->
+        <rect x="1175" y="182" width="66" height="46" fill="${p.box}" stroke="${p.txt}" stroke-width="2"/>
+        <text x="1208" y="210" text-anchor="middle" font-size="13" font-weight="bold" fill="${p.txt}" font-family="Arial, Helvetica, sans-serif">kWh</text>
+
+        <!-- Utility Grid Source Symbol (IEC 60617) -->
+        <g transform="translate(1320, 165)">
+          <rect x="0" y="0" width="220" height="82" rx="4" fill="${p.box}" stroke="${p.ac}" stroke-width="2"/>
+          <circle cx="38" cy="41" r="22" fill="none" stroke="${p.ac}" stroke-width="2.2"/>
+          <path d="M 26 41 Q 32 30 38 41 T 50 41" fill="none" stroke="${p.ac}" stroke-width="2.2"/>
+          <text x="135" y="30" text-anchor="middle" font-size="12" font-weight="bold" fill="${p.ac}" font-family="Arial, Helvetica, sans-serif">UTILITY GRID</text>
+          <text x="135" y="48" text-anchor="middle" font-size="11" font-weight="bold" fill="${p.txt}" font-family="Arial, Helvetica, sans-serif">${phaseTxt}</text>
+          <text x="135" y="66" text-anchor="middle" font-size="9" fill="${p.sub}" font-family="Arial, Helvetica, sans-serif">MESC / MOEP Supply</text>
+        </g>
+        ` : ''}
+
+        <!-- =============================================================== -->
+        <!-- 6. STANDBY GENERATOR BRANCH (IEC 60617 G~)                      -->
+        <!-- =============================================================== -->
+        ${hasGen ? `
+        <line x1="840" y1="265" x2="1320" y2="265" stroke="${p.gen}" stroke-width="2.4"/>
+        ${iecBreakerH(960, 265, p.gen, `GEN MCB ${calc.poles} ${calc.acMcb}A`, 'GEN PORT / ATS')}
+        <g transform="translate(1320, 255)">
+          <rect x="0" y="0" width="220" height="82" rx="4" fill="${p.box}" stroke="${p.gen}" stroke-width="2"/>
+          <circle cx="38" cy="41" r="22" fill="none" stroke="${p.gen}" stroke-width="2.2"/>
+          <text x="38" y="39" text-anchor="middle" font-size="13" font-weight="bold" fill="${p.gen}" font-family="Arial, Helvetica, sans-serif">G</text>
+          <path d="M 29 50 Q 33.5 44 38 50 T 47 50" fill="none" stroke="${p.gen}" stroke-width="1.8"/>
+          <text x="135" y="30" text-anchor="middle" font-size="11" font-weight="bold" fill="${p.gen}" font-family="Arial, Helvetica, sans-serif">STANDBY GENERATOR</text>
+          <text x="135" y="48" text-anchor="middle" font-size="11" font-weight="bold" fill="${p.txt}" font-family="Arial, Helvetica, sans-serif">${state.genKva} kVA (${state.fuelType.toUpperCase()})</text>
+          <text x="135" y="66" text-anchor="middle" font-size="9" fill="${p.sub}" font-family="Arial, Helvetica, sans-serif">Auto-Start Interlock</text>
+        </g>
+        ` : ''}
+
+        <!-- =============================================================== -->
+        <!-- 7. AC OUTPUT + OPTIONAL GRID/SOLAR ATS (IEC 60617) + LOAD DB    -->
+        <!-- =============================================================== -->
+        <!-- Solar Inverter AC Output Line -->
+        <path d="M 840 325 L 900 325 L 900 445 L 1140 445" fill="none" stroke="${p.load}" stroke-width="2.8"/>
+        ${iecBreakerH(965, 445, p.load, `SOLAR MCB ${calc.poles} ${calc.acMcb}A`, `${calc.acCable.size}mm2`)}
+
+        <!-- IEC 60617 RCCB (Toroidal Oval Coil around conductor) -->
+        <ellipse cx="1055" cy="445" rx="8" ry="16" fill="none" stroke="${p.load}" stroke-width="2"/>
+        <text x="1055" y="422" text-anchor="middle" font-size="10" font-weight="bold" fill="${p.load}" font-family="Arial, Helvetica, sans-serif">RCCB 30mA</text>
+        <text x="1055" y="476" text-anchor="middle" font-size="9" fill="${p.sub}" font-family="Arial, Helvetica, sans-serif">Type-A</text>
+
+        ${hasAts ? `
+        <!-- Grid Bypass Tap Line feeding Source A of ATS -->
+        <path d="M 1135 205 L 1135 385 L 1170 385" fill="none" stroke="${p.ac}" stroke-width="2.2" stroke-dasharray="6 3"/>
+        <circle cx="1135" cy="205" r="4" fill="${p.ac}"/>
+        <text x="1152" y="376" text-anchor="middle" font-size="9" font-weight="bold" fill="${p.ac}" font-family="Arial, Helvetica, sans-serif">BYPASS (A)</text>
+
+        <!-- IEC 60617 MOTORIZED GRID / SOLAR ATS BLOCK -->
+        <g transform="translate(1140, 355)">
+          <rect x="0" y="0" width="135" height="125" rx="4" fill="${p.box}" stroke="${p.txt}" stroke-width="2"/>
+          <text x="67" y="18" text-anchor="middle" font-size="10" font-weight="bold" fill="${p.txt}" font-family="Arial, Helvetica, sans-serif">GRID / SOLAR ATS</text>
+          <!-- Source A (Grid) & Source B (Solar) Contacts -->
+          <circle cx="30" cy="42" r="4" fill="${p.ac}"/>
+          <text x="14" y="46" font-size="9" font-weight="bold" fill="${p.ac}" font-family="Arial, Helvetica, sans-serif">A</text>
+          <circle cx="30" cy="90" r="4" fill="${p.load}"/>
+          <text x="14" y="94" font-size="9" font-weight="bold" fill="${p.load}" font-family="Arial, Helvetica, sans-serif">B</text>
+          <!-- Double-Throw Switch Blade to Common Output -->
+          <circle cx="105" cy="66" r="4" fill="${p.txt}"/>
+          <line x1="105" y1="66" x2="34" y2="88" stroke="${p.txt}" stroke-width="2.5"/>
+          <!-- Mechanical Interlock Dashed Line + Motorized 'M' Actuator -->
+          <line x1="67" y1="77" x2="67" y2="95" stroke="${p.sub}" stroke-width="1.5" stroke-dasharray="3 2"/>
+          <circle cx="67" cy="106" r="11" fill="${p.bg}" stroke="${p.txt}" stroke-width="1.6"/>
+          <text x="67" y="110" text-anchor="middle" font-size="10" font-weight="bold" fill="${p.txt}" font-family="Arial, Helvetica, sans-serif">M</text>
+          <text x="67" y="138" text-anchor="middle" font-size="9" font-weight="bold" fill="${p.ac}" font-family="Arial, Helvetica, sans-serif">${calc.poles} ${calc.acMcb}A ATS</text>
+        </g>
+        <!-- Output from ATS to Load DB -->
+        <line x1="1275" y1="421" x2="1320" y2="421" stroke="${p.load}" stroke-width="3"/>
+        ` : `
+        <!-- Direct Connection without ATS -->
+        <line x1="1140" y1="445" x2="1320" y2="445" stroke="${p.load}" stroke-width="3"/>
+        `}
+
+        <!-- Essential / Main Load DB -->
+        <g transform="translate(1320, 385)">
+          <rect x="0" y="0" width="220" height="108" rx="${state.sldStyle === 'iec' ? '2' : '12'}" fill="${p.box}" stroke="${p.load}" stroke-width="2.2"/>
+          <rect x="0" y="0" width="220" height="24" fill="${p.load}"/>
+          <text x="110" y="16" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif">ESSENTIAL / LOAD DB</text>
+          <text x="110" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="${p.txt}" font-family="Arial, Helvetica, sans-serif">Essential: ${calc.essNightKw.toFixed(2)} kW</text>
+          <text x="110" y="68" text-anchor="middle" font-size="10" fill="${p.sub}" font-family="Arial, Helvetica, sans-serif">${phaseTxt} | ${calc.acCable.size}mm2 Cu</text>
+          <text x="110" y="88" text-anchor="middle" font-size="9" font-weight="bold" fill="${p.load}" font-family="Arial, Helvetica, sans-serif">${hasAts ? 'Protected via Grid/Solar ATS' : 'Direct Inverter Backup Out'}</text>
+        </g>
+
+        <!-- =============================================================== -->
+        <!-- 8. PROTECTIVE EARTH (PE) BUSBAR (IEC 60617)                     -->
+        <!-- =============================================================== -->
+        <line x1="155" y1="670" x2="1430" y2="670" stroke="${p.pe}" stroke-width="2.4" stroke-dasharray="8 4"/>
+        <!-- Earth Drops from PV Frame, DC SPD, Inverter Chassis, Load DB -->
+        <line x1="155" y1="350" x2="155" y2="670" stroke="${p.pe}" stroke-width="1.6" stroke-dasharray="5 3"/>
+        <line x1="543" y1="380" x2="543" y2="670" stroke="${p.pe}" stroke-width="1.6" stroke-dasharray="5 3"/>
+        <line x1="690" y1="360" x2="690" y2="670" stroke="${p.pe}" stroke-width="1.6" stroke-dasharray="5 3"/>
+        <line x1="1430" y1="493" x2="1430" y2="670" stroke="${p.pe}" stroke-width="1.6" stroke-dasharray="5 3"/>
+        ${iecEarth(155, 670, p.pe)}
+        ${iecEarth(543, 670, p.pe)}
+        ${iecEarth(1085, 670, p.pe)}
+        ${iecEarth(1430, 670, p.pe)}
+        <text x="760" y="692" text-anchor="middle" font-size="11" font-weight="bold" fill="${p.pe}" font-family="Arial, Helvetica, sans-serif">PROTECTIVE EARTH (PE) BUSBAR — ${calc.peSize}mm2 GREEN/YELLOW Cu (&lt; 5 OHM EARTH PIT)</text>
+
+        <!-- =============================================================== -->
+        <!-- 9. IEC 60617 SYMBOL LEGEND & ENGINEERING TITLE BLOCK            -->
+        <!-- =============================================================== -->
+        ${state.includeSldLegend ? `
+        <!-- Bottom-Left: IEC 60617 Symbol Legend -->
+        <g transform="translate(40, 745)">
+          <rect x="0" y="0" width="940" height="215" fill="${p.box}" stroke="${p.border}" stroke-width="1.6"/>
+          <rect x="0" y="0" width="940" height="26" fill="${p.border}"/>
+          <text x="14" y="17" font-size="11" font-weight="bold" fill="${p.bg}" font-family="Arial, Helvetica, sans-serif">IEC 60617 ELECTRICAL SYMBOL LEGEND</text>
+
+          <!-- Row 1 Symbols -->
+          <g transform="translate(20, 42)" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="${p.txt}">
+            <!-- PV -->
+            <rect x="0" y="0" width="32" height="22" fill="none" stroke="${p.txt}" stroke-width="1.5"/>
+            <line x1="0" y1="22" x2="32" y2="0" stroke="${p.txt}" stroke-width="1.3"/>
+            <text x="42" y="15" font-weight="bold">PV Generator</text>
+
+            <!-- Fuse -->
+            <rect x="175" y="4" width="28" height="14" fill="none" stroke="${p.txt}" stroke-width="1.5"/>
+            <line x1="167" y1="11" x2="211" y2="11" stroke="${p.dc}" stroke-width="1.6"/>
+            <text x="220" y="15" font-weight="bold">gPV Fuse</text>
+
+            <!-- Breaker -->
+            <line x1="340" y1="11" x2="352" y2="11" stroke="${p.txt}" stroke-width="1.8"/>
+            <line x1="352" y1="11" x2="372" y2="2" stroke="${p.txt}" stroke-width="1.8"/>
+            <line x1="349" y1="8" x2="355" y2="14" stroke="${p.txt}" stroke-width="1.4"/>
+            <line x1="355" y1="8" x2="349" y2="14" stroke="${p.txt}" stroke-width="1.4"/>
+            <text x="384" y="15" font-weight="bold">MCB / MCCB Breaker</text>
+
+            <!-- SPD -->
+            <rect x="550" y="0" width="22" height="26" fill="none" stroke="${p.ac}" stroke-width="1.5"/>
+            <line x1="555" y1="7" x2="567" y2="19" stroke="${p.ac}" stroke-width="1.5"/>
+            <text x="582" y="15" font-weight="bold">SPD (Type II)</text>
+
+            <!-- RCCB -->
+            <ellipse cx="735" cy="11" rx="6" ry="12" fill="none" stroke="${p.load}" stroke-width="1.8"/>
+            <line x1="720" y1="11" x2="750" y2="11" stroke="${p.load}" stroke-width="1.6"/>
+            <text x="762" y="15" font-weight="bold">RCCB (30mA)</text>
+          </g>
+
+          <!-- Row 2 Symbols -->
+          <g transform="translate(20, 105)" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="${p.txt}">
+            <!-- Inverter -->
+            <rect x="0" y="0" width="28" height="28" fill="none" stroke="${p.txt}" stroke-width="1.5"/>
+            <line x1="0" y1="28" x2="28" y2="0" stroke="${p.sub}" stroke-width="1.2"/>
+            <text x="42" y="18" font-weight="bold">DC/AC Inverter</text>
+
+            <!-- Battery -->
+            <line x1="175" y1="4" x2="175" y2="24" stroke="${p.txt}" stroke-width="1.6"/>
+            <line x1="183" y1="9" x2="183" y2="19" stroke="${p.txt}" stroke-width="3.5"/>
+            <text x="205" y="18" font-weight="bold">Battery Bank</text>
+
+            <!-- ATS -->
+            <circle cx="355" cy="14" r="10" fill="none" stroke="${p.txt}" stroke-width="1.5"/>
+            <text x="355" y="18" text-anchor="middle" font-size="9" font-weight="bold">M</text>
+            <text x="376" y="18" font-weight="bold">Motorized ATS</text>
+
+            <!-- Generator -->
+            <circle cx="560" cy="14" r="12" fill="none" stroke="${p.gen}" stroke-width="1.6"/>
+            <text x="560" y="18" text-anchor="middle" font-size="10" font-weight="bold" fill="${p.gen}">G</text>
+            <text x="582" y="18" font-weight="bold">Standby Gen</text>
+
+            <!-- Earth -->
+            ${iecEarth(735, 2, p.pe)}
+            <text x="762" y="18" font-weight="bold">Protective Earth (PE)</text>
+          </g>
+
+          <!-- Line Color Key -->
+          <g transform="translate(20, 175)" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold">
+            <line x1="0" y1="6" x2="28" y2="6" stroke="${p.dc}" stroke-width="2.6"/><text x="34" y="10" fill="${p.sub}">DC Bus</text>
+            <line x1="120" y1="6" x2="148" y2="6" stroke="${p.ac}" stroke-width="2.6"/><text x="154" y="10" fill="${p.sub}">AC Grid / Bypass</text>
+            <line x1="290" y1="6" x2="318" y2="6" stroke="${p.load}" stroke-width="2.6"/><text x="324" y="10" fill="${p.sub}">AC Solar Backup</text>
+            <line x1="460" y1="6" x2="488" y2="6" stroke="${p.gen}" stroke-width="2.6"/><text x="494" y="10" fill="${p.sub}">Generator</text>
+            <line x1="600" y1="6" x2="628" y2="6" stroke="${p.pe}" stroke-width="2.2" stroke-dasharray="6 3"/><text x="634" y="10" fill="${p.sub}">PE Earth</text>
+          </g>
+        </g>
+
+        <!-- Bottom-Right: CAD Engineering Title Block -->
+        <g transform="translate(1000, 745)" font-family="Arial, Helvetica, sans-serif">
+          <rect x="0" y="0" width="560" height="215" fill="${p.box}" stroke="${p.border}" stroke-width="1.8"/>
+          <line x1="0" y1="42" x2="560" y2="42" stroke="${p.border}" stroke-width="1.2"/>
+          <line x1="0" y1="92" x2="560" y2="92" stroke="${p.border}" stroke-width="1.2"/>
+          <line x1="0" y1="145" x2="560" y2="145" stroke="${p.border}" stroke-width="1.2"/>
+          <line x1="280" y1="92" x2="280" y2="215" stroke="${p.border}" stroke-width="1.2"/>
+
+          <text x="14" y="27" font-size="15" font-weight="bold" fill="${p.txt}">${companyName}</text>
+          <text x="546" y="27" text-anchor="end" font-size="11" font-weight="bold" fill="${p.ac}">SOLARPRO STUDIO</text>
+
+          <text x="14" y="60" font-size="9" fill="${p.sub}">PROJECT / CLIENT:</text>
+          <text x="14" y="80" font-size="13" font-weight="bold" fill="${p.txt}">${projectName} — ${clientName}</text>
+
+          <text x="14" y="110" font-size="9" fill="${p.sub}">SYSTEM SPECIFICATION:</text>
+          <text x="14" y="130" font-size="11" font-weight="bold" fill="${p.txt}">${calc.pvKwp.toFixed(2)}kWp / ${calc.recInvKw}kW / ${calc.installedBattKwh.toFixed(1)}kWh</text>
+
+          <text x="294" y="110" font-size="9" fill="${p.sub}">STANDARD:</text>
+          <text x="294" y="130" font-size="11" font-weight="bold" fill="${p.pe}">IEC 60617 / IEC 60364-7-712</text>
+
+          <text x="14" y="166" font-size="9" fill="${p.sub}">DRAWING NO. / REV:</text>
+          <text x="14" y="190" font-size="13" font-weight="bold" fill="${p.txt}">SLD-001  |  REV 01</text>
+
+          <text x="294" y="166" font-size="9" fill="${p.sub}">DATE:</text>
+          <text x="294" y="190" font-size="13" font-weight="bold" fill="${p.txt}">${today}</text>
+        </g>
+        ` : ''}
+      </svg>`;
+    }
+
+    function renderSld() {
+      if (!calc.recInvKw) return;
+      document.getElementById('sld-svg-container').innerHTML = buildSldSvg(false);
+      document.getElementById('proposal-sld-container').innerHTML = buildSldSvg(true);
+    }
+
+    // =========================================================================
+    // RELIABLE TAINT-FREE PNG, ZERO-DEPENDENCY PDF 1.4 & PRINT SLD EXPORTS
+    // =========================================================================
+    function getSerializedSvgString(forceWhite) {
+      const container = document.createElement('div');
+      container.innerHTML = buildSldSvg(forceWhite);
+      const svgEl = container.querySelector('svg');
+      if (!svgEl) throw new Error('SVG element could not be created.');
+      svgEl.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      svgEl.setAttribute('width', '1600');
+      svgEl.setAttribute('height', '1000');
+      return new XMLSerializer().serializeToString(svgEl);
+    }
+
+    function renderSldToCanvas(forceWhite, callback) {
+      try {
+        const svgString = getSerializedSvgString(forceWhite);
+        const canvasW = 2400;
+        const canvasH = 1500;
+        const pal = getThemePalette(forceWhite);
+
+        const drawToCanvas = (img) => {
+          const canvas = document.createElement('canvas');
+          canvas.width = canvasW;
+          canvas.height = canvasH;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = pal.bg;
+          ctx.fillRect(0, 0, canvasW, canvasH);
+          ctx.drawImage(img, 0, 0, canvasW, canvasH);
+          callback(null, canvas);
+        };
+
+        const img = new Image();
+        img.onload = () => drawToCanvas(img);
+        img.onerror = () => {
+          // Fallback: Blob URL
+          try {
+            const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const fallbackImg = new Image();
+            fallbackImg.onload = () => {
+              URL.revokeObjectURL(url);
+              drawToCanvas(fallbackImg);
+            };
+            fallbackImg.onerror = () => {
+              URL.revokeObjectURL(url);
+              callback(new Error('SVG failed to rasterize onto Canvas.'));
+            };
+            fallbackImg.src = url;
+          } catch (fallbackErr) {
+            callback(fallbackErr);
+          }
+        };
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgString);
+      } catch (e) {
+        callback(e);
+      }
+    }
+
+    /**
+     * Built-in zero-dependency PDF 1.4 binary builder.
+     * Wraps a base64 JPEG data URL into a valid A4 Landscape PDF (841.89 x 595.28 pt).
+     */
+    function buildA4LandscapePdfFromJpeg(jpegDataUrl, imgW, imgH) {
+      const base64 = jpegDataUrl.split(',')[1];
+      if (!base64) throw new Error('Invalid JPEG data URL.');
+      const binStr = atob(base64);
+      const jpegBytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) {
+        jpegBytes[i] = binStr.charCodeAt(i);
+      }
+
+      const pageW = 841.89;
+      const pageH = 595.28;
+      const margin = 20;
+      const availW = pageW - margin * 2;
+      const availH = pageH - margin * 2;
+      const scale = Math.min(availW / imgW, availH / imgH);
+      const drawW = imgW * scale;
+      const drawH = imgH * scale;
+      const offsetX = (pageW - drawW) / 2;
+      const offsetY = (pageH - drawH) / 2;
+
+      const enc = new TextEncoder();
+      const chunks = [];
+      let byteLen = 0;
+      const pushStr = (s) => { const b = enc.encode(s); chunks.push(b); byteLen += b.length; };
+      const pushBytes = (b) => { chunks.push(b); byteLen += b.length; };
+
+      const offsets = [0]; // Object 0
+
+      // PDF Header
+      pushStr('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+
+      // Obj 1: Catalog
+      offsets.push(byteLen);
+      pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+      // Obj 2: Pages
+      offsets.push(byteLen);
+      pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+
+      // Obj 3: Page (A4 Landscape)
+      offsets.push(byteLen);
+      pushStr(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW.toFixed(2)} ${pageH.toFixed(2)}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+
+      // Obj 4: JPEG Image XObject
+      offsets.push(byteLen);
+      pushStr(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgW} /Height ${imgH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`);
+      pushBytes(jpegBytes);
+      pushStr('\nendstream\nendobj\n');
+
+      // Obj 5: Content Stream
+      const contentStream = `q\n${drawW.toFixed(2)} 0 0 ${drawH.toFixed(2)} ${offsetX.toFixed(2)} ${offsetY.toFixed(2)} cm\n/Im0 Do\nQ\n`;
+      offsets.push(byteLen);
+      pushStr(`5 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
+
+      // XRef Table
+      const xrefOffset = byteLen;
+      pushStr(`xref\n0 ${offsets.length}\n`);
+      pushStr('0000000000 65535 f \n');
+      for (let i = 1; i < offsets.length; i++) {
+        pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+      }
+
+      // Trailer
+      pushStr(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+
+      const pdfBytes = new Uint8Array(byteLen);
+      let pos = 0;
+      for (const c of chunks) {
+        pdfBytes.set(c, pos);
+        pos += c.length;
+      }
+      return new Blob([pdfBytes], { type: 'application/pdf' });
+    }
+
+    function triggerBlobDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function exportSldPng() {
+      showToast('Generating High-Res PNG...');
+      renderSldToCanvas(false, (err, canvas) => {
+        if (err) {
+          showToast('PNG export failed: ' + (err.message || err), true);
+          return;
+        }
+        try {
+          if (canvas.toBlob) {
+            canvas.toBlob(blob => {
+              if (!blob) {
+                const a = document.createElement('a');
+                a.href = canvas.toDataURL('image/png');
+                a.download = 'SolarPro_SLD_IEC60617.png';
+                document.body.appendChild(a); a.click(); a.remove();
+              } else {
+                triggerBlobDownload(blob, 'SolarPro_SLD_IEC60617.png');
+              }
+              showToast('High-Res PNG downloaded!');
+            }, 'image/png');
+          } else {
+            const a = document.createElement('a');
+            a.href = canvas.toDataURL('image/png');
+            a.download = 'SolarPro_SLD_IEC60617.png';
+            document.body.appendChild(a); a.click(); a.remove();
+            showToast('High-Res PNG downloaded!');
+          }
+        } catch (ex) {
+          showToast('PNG export error: ' + ex.message, true);
+        }
+      });
+    }
+
+    function exportSldPdf() {
+      showToast('Generating A4 Landscape CAD PDF...');
+      renderSldToCanvas(true, (err, canvas) => {
+        if (err) {
+          showToast('PDF generation failed: ' + (err.message || err), true);
+          return;
+        }
+        try {
+          const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.95);
+          const pdfBlob = buildA4LandscapePdfFromJpeg(jpegDataUrl, canvas.width, canvas.height);
+          triggerBlobDownload(pdfBlob, 'SolarPro_SLD_IEC60617.pdf');
+          showToast('A4 Landscape PDF downloaded!');
+        } catch (ex) {
+          showToast('PDF export error: ' + ex.message, true);
+        }
+      });
+    }
+
+    function printSldA4() {
+      try {
+        const svgStr = getSerializedSvgString(true);
+        const w = window.open('', '_blank');
+        if (!w) {
+          showToast('Pop-up blocked. Please use Download PDF (A4).', true);
+          return;
+        }
+        w.document.write(`<!DOCTYPE html><html><head><title>SolarPro SLD IEC 60617</title><style>@page{size:A4 landscape;margin:8mm;}body{margin:0;display:flex;justify-content:center;align-items:center;min-height:100vh;background:#fff;}svg{width:100%;height:auto;max-height:96vh;}</style></head><body>${svgStr}<script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script></body></html>`);
+        w.document.close();
+      } catch (ex) {
+        showToast('Print SLD error: ' + ex.message, true);
+      }
+    }
+
+    function exportSldSvg() {
+      try {
+        const svgStr = getSerializedSvgString(false);
+        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        triggerBlobDownload(blob, 'SolarPro_SLD_IEC60617.svg');
+        showToast('SLD SVG downloaded!');
+      } catch (ex) {
+        showToast('SVG export error: ' + ex.message, true);
+      }
+    }
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('prop-date').textContent = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      loadBranding();
+
+      try {
+        const savedActive = localStorage.getItem(LS_ACTIVE_KEY);
+        if (savedActive) {
+          const parsed = JSON.parse(savedActive);
+          Object.assign(state, parsed);
+          state.projectMeta = { ...state.projectMeta, ...(parsed.projectMeta || {}) };
+          state.quotationTerms = { ...state.quotationTerms, ...(parsed.quotationTerms || {}) };
+          state.boqPrices = { ...state.boqPrices, ...(parsed.boqPrices || {}) };
+          if (!Array.isArray(state.customBoqItems)) state.customBoqItems = [];
+        }
+      } catch (e) {}
+
+      syncAllInputsFromState();
+      setProjectType(state.projectType);
+      setSurgeMode(state.surgeMode);
+      setSldStyle(state.sldStyle);
+      renderLoadsUI();
+      recalculateAll(true);
+      switchTab(state.activeTab || 'sizing');
+    });
+  </script>
+</body>
+</html>
